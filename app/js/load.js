@@ -24,7 +24,6 @@
 //         15 cm or more gives better margin for skating in a group.
 //         https://sportlabbet.se/vintersport/issakerhet/  (secondhand)
 //  [TMR]  Trans Mountain p. 6: "A values range from 3.5 to 6 depending on overall risk tolerance."
-//  [CRREL] CRREL (2006) uses A = 10 kg/cm^2, as reported by [NRC] p. 10.
 //  [STL]  Storsjöns Långfärdsskridskoklubb, "Olika isar": a skater can skate on 4 cm of prime
 //         clear ice; 3 cm bears 90 kg, 5 cm 250 kg (that example is k = 10).
 //         https://skridskoklubben.se/ut-och-%C3%A5k/olika-isar-1448428
@@ -61,7 +60,9 @@ export const RISKS = {
   },
   high: {
     label: "High risk (experienced, with safety gear)",
-    kLake: 10, kRiver: 8.75,           // [CRREL] A = 10; [STL] example is k = 10; river: INTERPRETATION
+    kLake: 7, kRiver: 6.125,           // [NRC] p. 10-11: "in some of the most recent guidelines, the range is
+                                       // from 3.5 to 7"; 7 is the top. (CRREL uses 10, and the [STL] example
+                                       // works out to 10, but the user asked for less.) River: INTERPRETATION
     minClear: 4,                       // [STL] 4 cm prime clear ice for a skater
     minWhite: 6,                       // INTERPRETATION: x1.41
     minRiver: 4,                       // INTERPRETATION

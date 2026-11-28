@@ -48,9 +48,9 @@ test("warnings only list what applies", () => {
   assert.ok(loadWarnings(s({ ice: "clear" }), { confidence: 0.2 }).some((t) => t.includes("low confidence")));
 });
 
-test("risk levels: k 4 / 6 / 10 on lakes and lower minimums", () => {
+test("risk levels: k 4 / 6 / 7 on lakes and lower minimums", () => {
   const at = (risk) => assessLoad(200, s({ ice: "clear", risk }));
-  assert.deepEqual([at("cautious").k, at("accepted").k, at("high").k], [4, 6, 10]);
+  assert.deepEqual([at("cautious").k, at("accepted").k, at("high").k], [4, 6, 7]);
   assert.deepEqual([at("cautious").minCm, at("accepted").minCm, at("high").minCm], [10, 5, 4]);
 });
 

@@ -78,7 +78,8 @@ function renderLoad(reading) {
     [cls, icon, word, title] = ["no", ICONS.no, "No", "No estimate for this ice"];
   } else {
     set("loadCapacity", `≈ ${Math.round(r.capacityKg / 10) * 10}`);
-    set("loadSub", `This ice holds about this much: k = ${r.k} × (${r.usedCm.toFixed(1)} cm)²`);
+    const k = +r.k.toFixed(2);
+    set("loadSub", `k × thickness² = ${k} × (${r.usedCm.toFixed(1)} cm)², with k = ${k} for this ice and risk level`);
     if (!r.holds) [cls, icon, word, title] = ["no", ICONS.no, "No", `Does not hold your ${w} kg`];
     else if (r.belowMinimum) [cls, icon, word, title] = ["caution", ICONS.yes, "Yes, but",
       `Holds your ${w} kg by the formula, but is thinner than the ${r.minCm} cm minimum. See the warnings.`];
