@@ -48,10 +48,10 @@ source (mic | file | later: tab audio, URL)          js/sources.js
   -> mono Float32 chunks -> IceSession                 js/analyzer.js
        IceAnalyzer: high-pass 60 Hz
          -> 512-sample hop levels
-         -> background = quietest hop in the last 0.5 s
+         -> background = 20th percentile of hop levels in the last 1 s
          -> strike onset when a hop jumps 12 dB above background
          -> strike ends on decay, a new onset, or 1 s
-         -> reject if SNR < 15 dB or shorter than 60 ms
+         -> reject if SNR < 15 dB, peak below -45 dBFS ("Sensitivity"), shorter than 60 ms, or no tonal peak
          -> Welch spectrum of the strike, most locally prominent peak in 100-3000 Hz
        ReadingAggregator: sum normalised spectra of strikes from the last 4 s
          -> most prominent peak = the reading
@@ -79,12 +79,20 @@ same `IceSession` a file uses, so mic and file readings are directly comparable.
 | Pitches under 170 Hz dropped (caps at ~200 mm) | 100-3000 Hz, adjustable (~13-330 mm) |
 | Labelled "cm", value was mm | mm |
 | `34300 / f` | Same `34300 / f` by default; a power-law fit `(38578 / f)^(1/1.046)` is selectable in Settings |
-| Load estimate `6 * t_cm^2` kg | Removed, see below |
+| Load estimate `6 * t_cm^2` kg | "Will it hold?": k·h² with sourced k and minimum thicknesses, see below |
 | aubiojs from unpkg, unpinned | No dependencies |
 
-The load estimate was removed on purpose: the constant 6 had no source, and
-showing a weight next to an unvalidated thickness invites someone to walk on
-the ice because of it. Easy to bring back if you want it.
+## "Will it hold?" (load estimate)
+
+`js/load.js`. Capacity = k × h² (kg, cm), Gold's formula. A skater picks plain-language options and these choose k and a minimum thickness:
+
+| Setting | Effect | Source |
+| --- | --- | --- |
+| Risk: cautious (default) / accepting some risk / high risk | lake k = 4 / 6 / 7; clear-ice minimum 10 / 5 / 4 cm; white-ice minimum 20 / 7 / 6 cm | Cautious: as below. k = 6: Trans Mountain "3.5 to 6 depending on overall risk tolerance". k = 7: top of "the range is from 3.5 to 7" in recent guidelines (NRC review p. 10-11). Higher values exist (CRREL 10; the Storsjöns Långfärdsskridskoklubb example works out to 10) but are not used. 5 cm: Syke. 4 cm: Storsjön. White-ice and river values at higher risk: my interpretation (scaled from cautious) |
+| Lake / river | k = 4 / 3.5; minimum 10 / 11.5 cm (cautious) | Trans Mountain Ice Assessment & Safety Guideline (2025) p. 6, 8; k = 4 for a skater also in Iskunskap |
+| Clear ice / white ice / not sure / spring ice | strength × 1 / 0.5 / 0.5 / no estimate; minimum 10 / 20 / 20 cm | Half strength: Syke (vesi.fi), NRC review (Barrette 2015). 10 and 20 cm: Swedish Lifesaving Society as quoted by Sportlabbet (secondhand). Spring ice: Syke |
+
+The main result is the capacity k·h² in kg. Next to it a Yes / No icon compares it with your weight (Settings); "Yes, but" when the formula says yes but the ice is under the minimum thickness for that ice and risk level. Applicable warnings sit behind a warning icon. It never says "safe"; Sources disagree a lot on minimums (Syke says 5 cm clear ice for one person walking; the Swedish Lifesaving Society 10 cm); the defaults take the stricter value. Note that the minimums usually decide the outcome for one person, not k·h².
 
 ## Results on the bundled samples
 
@@ -115,8 +123,13 @@ fit. The prototype's 34300 was most likely set from the 22 mm clip alone.
 - **Every threshold marked `GUESS` in `js/analyzer.js`** (onset 12 dB, SNR 15 dB,
   prominence 8 dB, agreement 40%, 4 s window). Tuned by eye on the samples, not
   on field data.
+- **The load estimate**: see the table above for which parts are sourced and which are my interpretation.
 - **The confidence bar** is a heuristic (agreement × prominence × strike count),
   not a probability.
+
+## Tuning with real recordings
+
+Settings has "Save last 30 s of audio", which saves exactly what the app heard as a WAV. `node test/run-samples.mjs -v file.wav` replays it through the same analysis. Recordings of real strikes with drilled thickness, and of rooms or wind that cause false strikes, are what the thresholds most need.
 
 ## Next steps
 

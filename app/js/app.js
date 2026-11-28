@@ -1,17 +1,18 @@
-import { IceSession, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyzer.js";
+import { IceSession, IceAnalyzer, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyzer.js";
 import { CALIBRATIONS, DEFAULT_CALIBRATION } from "./calibration.js";
 import { MicSource, FileSource } from "./sources.js";
 import { fft, hann } from "./dsp.js";
+import { assessLoad, loadWarnings, ICE_TYPES, WATERS, RISKS, LOAD_DEFAULTS } from "./load.js";
 
 const $ = (id) => document.getElementById(id);
 const SETTINGS_KEY = "songofice.settings.v2"; // v2: default calibration changed to the prototype's
 
 // ---------- settings ----------
-const settings = { calibration: DEFAULT_CALIBRATION, onsetDb: DEFAULTS.onsetDb, minSnrDb: DEFAULTS.minSnrDb,
+const settings = { sensitivity: String(DEFAULTS.minPeakDbfs), calibration: DEFAULT_CALIBRATION, onsetDb: DEFAULTS.onsetDb, minSnrDb: DEFAULTS.minSnrDb,
   windowSec: AGGREGATE_DEFAULTS.windowSec, fMin: DEFAULTS.fMin, fMax: DEFAULTS.fMax };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch {}
 if (!CALIBRATIONS[settings.calibration]) settings.calibration = DEFAULT_CALIBRATION;
-const analyzerOptions = () => ({ onsetDb: +settings.onsetDb, minSnrDb: +settings.minSnrDb, fMin: +settings.fMin,
+const analyzerOptions = () => ({ minPeakDbfs: +settings.sensitivity, onsetDb: +settings.onsetDb, minSnrDb: +settings.minSnrDb, fMin: +settings.fMin,
   fMax: +settings.fMax, calibration: CALIBRATIONS[settings.calibration] });
 const aggregateOptions = () => ({ windowSec: +settings.windowSec });
 
@@ -26,22 +27,109 @@ function initSettings() {
       session?.analyzer.setOptions(analyzerOptions());
       session?.aggregator.setOptions(aggregateOptions());
       $("calSource").textContent = "Calibration source: " + CALIBRATIONS[settings.calibration].source;
+      render(session?.reading ?? null);
     });
   }
   $("calSource").textContent = "Calibration source: " + CALIBRATIONS[settings.calibration].source;
+}
+
+// ---------- load settings ("Will it hold?") ----------
+const LOAD_KEY = "songofice.load.v1";
+const load = { ...LOAD_DEFAULTS };
+try { Object.assign(load, JSON.parse(localStorage.getItem(LOAD_KEY) || "{}")); } catch {}
+const loadFields = { loadRisk: ["risk", RISKS], loadIce: ["ice", ICE_TYPES], loadWater: ["water", WATERS],
+  loadWeight: ["weightKg"] };
+
+function initLoad() {
+  for (const [id, [key, options]] of Object.entries(loadFields)) {
+    const el = $(id);
+    if (options) for (const [value, o] of Object.entries(options)) el.add(new Option(o.label, value));
+    if (el.type === "checkbox") el.checked = !!load[key]; else el.value = load[key];
+    el.addEventListener("change", () => {
+      load[key] = el.type === "checkbox" ? el.checked : el.value;
+      try { localStorage.setItem(LOAD_KEY, JSON.stringify(load)); } catch {}
+      renderLoad(lastReading);
+    });
+  }
+}
+
+const ICONS = {
+  yes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  no: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+};
+
+function renderLoad(reading) {
+  const set = (id, v) => ($(id).textContent = v);
+  const risk = RISKS[load.risk] ?? RISKS.cautious;
+  set("loadSettings", `For ${Math.round(+load.weightKg || LOAD_DEFAULTS.weightKg)} kg with gear, ${risk.label.toLowerCase()}. Change these in Settings.`);
+  const verdict = $("verdict");
+  if (!reading?.steady) {
+    set("loadCapacity", "--"); set("loadSub", reading ? "Needs a steady reading first" : "Measure the ice first");
+    verdict.hidden = true; renderWarnings([]);
+    return;
+  }
+  const r = assessLoad(reading.thicknessMm, load);
+  renderWarnings(loadWarnings(load, reading, r));
+  verdict.hidden = false;
+  const w = Math.round(r.loadKg);
+  let cls, icon, word, title;
+  if (r.status === "no-estimate") {
+    set("loadCapacity", "--"); set("loadSub", `No estimate: ${r.reasons.join(", ")}`);
+    [cls, icon, word, title] = ["no", ICONS.no, "No", "No estimate for this ice"];
+  } else {
+    set("loadCapacity", `≈ ${Math.round(r.capacityKg / 10) * 10}`);
+    const k = +r.k.toFixed(2);
+    set("loadSub", `k × thickness² = ${k} × (${r.usedCm.toFixed(1)} cm)², with k = ${k} for this ice and risk level`);
+    if (!r.holds) [cls, icon, word, title] = ["no", ICONS.no, "No", `Does not hold your ${w} kg`];
+    else if (r.belowMinimum) [cls, icon, word, title] = ["caution", ICONS.yes, "Yes, but",
+      `Holds your ${w} kg by the formula, but is thinner than the ${r.minCm} cm minimum. See the warnings.`];
+    else [cls, icon, word, title] = ["yes", ICONS.yes, "Yes", `Holds your ${w} kg by the formula. Still check the ice yourself.`];
+  }
+  verdict.className = `verdict ${cls}`;
+  verdict.innerHTML = `${icon}<span>${word}</span>`;
+  verdict.title = title;
+  verdict.setAttribute("aria-label", title);
+}
+
+function renderWarnings(list) {
+  const btn = $("warnButton");
+  btn.hidden = list.length === 0;
+  $("warnCount").textContent = list.length > 1 ? list.length : "";
+  btn.setAttribute("aria-label", `${list.length} warning${list.length === 1 ? "" : "s"}`);
+  $("warnList").replaceChildren(...list.map((t) => { const li = document.createElement("li"); li.textContent = t; return li; }));
+  if (!list.length) popovers.warn?.(false);
+}
+
+// Hover (mouse) or tap (touch) a small icon to show a popover; tap elsewhere or Escape closes it.
+const popovers = {};
+function initPopover(name, buttonId, popoverId) {
+  const btn = $(buttonId), pop = $(popoverId), wrap = btn.parentElement;
+  let pinned = false;
+  const show = (on) => { pop.hidden = !on; btn.setAttribute("aria-expanded", String(on)); if (!on) pinned = false; };
+  popovers[name] = show;
+  wrap.addEventListener("mouseenter", () => show(true));
+  wrap.addEventListener("mouseleave", () => { if (!pinned) show(false); });
+  btn.addEventListener("click", () => { pinned = !pinned; pop.hidden = !pinned; btn.setAttribute("aria-expanded", String(pinned)); });
+  btn.addEventListener("keydown", (e) => { if (e.key === "Escape") show(false); });
+  document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) show(false); });
 }
 
 // ---------- the sink every source feeds ----------
 let session = null, source = null, sampleRate = 48000;
 let events = [];
 const tail = new Float32Array(4096); // most recent raw samples, for the live spectrum
+let clip = null, clipPos = 0, clipFull = false; // last 30 s of raw audio, for "Save recording"
 
 const sink = {
   begin(sr) {
     sampleRate = sr;
+    // Each mic start re-learns the room: no strikes for the first 0.5 s of real background.
+    if (session && source?.kind === "mic") session.analyzer = new IceAnalyzer(sr, { ...analyzerOptions(), warmupSec: 0.5 });
+    clip = new Float32Array(sr * 30); clipPos = 0; clipFull = false;
     if (!session || session.analyzer.sampleRate !== sr) newSession();
   },
   push(chunk) {
+    for (let i = 0; i < chunk.length; i++) { clip[clipPos++] = chunk[i]; if (clipPos === clip.length) { clipPos = 0; clipFull = true; } }
     if (chunk.length >= tail.length) tail.set(chunk.subarray(chunk.length - tail.length));
     else { tail.copyWithin(0, chunk.length); tail.set(chunk, tail.length - chunk.length); }
     const { events: ev, reading } = session.push(chunk);
@@ -71,12 +159,19 @@ function render(reading) {
     ? (source ? "Listening. Strike the ice a few times." : "Press Listen, then strike the ice (a stone, a pole, a skate).")
     : reading.steady ? "Steady reading" : "Provisional: " + reading.reasons.join(", ");
   lastReading = reading;
+  renderLoad(reading);
 
   const tol = AGGREGATE_DEFAULTS.agreementTolerance;
-  $("events").replaceChildren(...events.slice(-15).reverse().map((e) => {
+  const ignored = events.filter((e) => !e.accepted).length;
+  $("ignored").textContent = ignored ? `${ignored} other sound${ignored === 1 ? "" : "s"} ignored (too quiet, too short or no tone).` : "";
+  const used = new Set(session?.aggregator.events ?? []);
+  for (const el of document.querySelectorAll(".win-sec")) el.textContent = settings.windowSec;
+  $("events").replaceChildren(...events.filter((e) => e.accepted).slice(-15).reverse().map((e) => {
     const li = document.createElement("li");
-    const agrees = reading && e.accepted && Math.abs(e.frequency / reading.frequency - 1) <= tol;
-    li.className = e.accepted ? (agrees ? "agree" : "") : "rejected";
+    const inUse = used.has(e);
+    const agrees = reading && inUse && Math.abs(e.frequency / reading.frequency - 1) <= tol;
+    li.className = !inUse ? "old" : agrees ? "agree" : "";
+    li.title = !inUse ? "Older than the reading window: no longer used" : agrees ? "Used, and agrees with the reading" : "Used, but its own tone differs from the reading";
     li.innerHTML = `<span>${e.time.toFixed(1)} s</span><span>${Math.round(e.frequency)} Hz</span>` +
       `<span>${Math.round(e.thicknessMm)} mm</span><span>${e.accepted ? `SNR ${Math.round(e.snrDb)} dB` : e.reasons.join(", ")}</span>`;
     return li;
@@ -160,6 +255,24 @@ function drawSpectrum() {
 
 function frame() { drawLevel(); drawSpectrum(); requestAnimationFrame(frame); }
 
+// ---------- save the last 30 s as WAV (for tuning with real recordings) ----------
+function saveRecording() {
+  if (!clip || (!clipFull && clipPos === 0)) { $("saveInfo").textContent = "Nothing recorded yet. Press Listen first."; return; }
+  const pcm = clipFull ? new Float32Array([...clip.subarray(clipPos), ...clip.subarray(0, clipPos)]) : clip.subarray(0, clipPos);
+  const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
+  const str = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); str(8, "WAVE"); str(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sampleRate, true);
+  v.setUint32(28, sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 32767, true);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  a.download = `songofice-${new Date().toISOString().replace(/[:.]/g, "-")}.wav`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  $("saveInfo").textContent = `Saved ${(pcm.length / sampleRate).toFixed(0)} s.`;
+}
+
 // ---------- controls ----------
 async function toggleMic() {
   if (source?.kind === "mic") return stopSource();
@@ -201,8 +314,12 @@ async function analyseFile(file) {
 
 window.addEventListener("DOMContentLoaded", () => {
   initSettings();
+  initLoad();
+  initPopover("warn", "warnButton", "warnPopover");
+  initPopover("strikes", "strikeHelp", "strikePopover");
   newSession();
   $("listen").addEventListener("click", toggleMic);
+  $("saveRecording").addEventListener("click", saveRecording);
   $("reset").addEventListener("click", () => { session.aggregator.reset(); session.reading = null; events = []; render(null); });
   $("file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) analyseFile(f); e.target.value = ""; });
   requestAnimationFrame(frame);
