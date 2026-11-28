@@ -1,16 +1,16 @@
 import { IceSession, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyzer.js";
-import { CALIBRATIONS } from "./calibration.js";
+import { CALIBRATIONS, DEFAULT_CALIBRATION } from "./calibration.js";
 import { MicSource, FileSource } from "./sources.js";
 import { fft, hann } from "./dsp.js";
 
 const $ = (id) => document.getElementById(id);
-const SETTINGS_KEY = "songofice.settings.v1";
+const SETTINGS_KEY = "songofice.settings.v2"; // v2: default calibration changed to the prototype's
 
 // ---------- settings ----------
-const settings = { calibration: "fit-samples", onsetDb: DEFAULTS.onsetDb, minSnrDb: DEFAULTS.minSnrDb,
+const settings = { calibration: DEFAULT_CALIBRATION, onsetDb: DEFAULTS.onsetDb, minSnrDb: DEFAULTS.minSnrDb,
   windowSec: AGGREGATE_DEFAULTS.windowSec, fMin: DEFAULTS.fMin, fMax: DEFAULTS.fMax };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch {}
-if (!CALIBRATIONS[settings.calibration]) settings.calibration = "fit-samples";
+if (!CALIBRATIONS[settings.calibration]) settings.calibration = DEFAULT_CALIBRATION;
 const analyzerOptions = () => ({ onsetDb: +settings.onsetDb, minSnrDb: +settings.minSnrDb, fMin: +settings.fMin,
   fMax: +settings.fMax, calibration: CALIBRATIONS[settings.calibration] });
 const aggregateOptions = () => ({ windowSec: +settings.windowSec });

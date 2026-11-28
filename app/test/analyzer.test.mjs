@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { IceSession } from "../js/analyzer.js";
-import { thicknessMm, frequencyFor } from "../js/calibration.js";
+import { thicknessMm, frequencyFor, CALIBRATIONS } from "../js/calibration.js";
 import { analyze, decode, samplesDir, SR } from "./run-samples.mjs";
 
 // Deterministic noise so tests never flake.
@@ -78,9 +78,13 @@ try { execFileSync("ffmpeg", ["-version"]); } catch { haveFfmpeg = false; }
 
 // NOTE: circular. The default calibration was fitted on these same clips, so
 // this checks the detector finds the same peaks, not that thickness is right.
-test("labelled sample clips read within 10% of their label", { skip: !haveFfmpeg && "ffmpeg not installed" }, () => {
+test("default calibration is the prototype's 34300 / f", () => {
+  assert.equal(Math.round(thicknessMm(343)), 100);
+});
+
+test("labelled sample clips read within 10% of their label (fitted calibration)", { skip: !haveFfmpeg && "ffmpeg not installed" }, () => {
   for (const mm of [22, 35, 45, 60, 80, 120]) {
-    const { reading } = analyze(decode(path.join(samplesDir, `${mm}.wav`)));
+    const { reading } = analyze(decode(path.join(samplesDir, `${mm}.wav`)), { calibration: CALIBRATIONS["fit-samples"] });
     assert.ok(reading?.steady, `${mm}.wav: ${JSON.stringify(reading?.reasons)}`);
     assert.ok(Math.abs(reading.thicknessMm / mm - 1) < 0.1, `${mm}.wav read as ${reading.thicknessMm.toFixed(1)} mm`);
   }

@@ -14,7 +14,7 @@
 // tuned on field data.
 
 import { HighPass, welchPower, findPeak, dbfs } from "./dsp.js";
-import { CALIBRATIONS, thicknessMm } from "./calibration.js";
+import { CALIBRATIONS, DEFAULT_CALIBRATION, thicknessMm } from "./calibration.js";
 
 export const DEFAULTS = {
   hop: 512,
@@ -34,7 +34,7 @@ export const DEFAULTS = {
   minSnrDb: 15,        // GUESS: event peak RMS vs background.
   frame: 4096,
   nfft: 16384,
-  calibration: CALIBRATIONS["fit-samples"],
+  calibration: CALIBRATIONS[DEFAULT_CALIBRATION],
 };
 
 export class IceAnalyzer {

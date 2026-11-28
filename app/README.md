@@ -78,7 +78,7 @@ same `IceSession` a file uses, so mic and file readings are directly comparable.
 | Running mean of every pitch frame | Strike detection, per-strike SNR gate, multi-strike agreement, confidence |
 | Pitches under 170 Hz dropped (caps at ~200 mm) | 100-3000 Hz, adjustable (~13-330 mm) |
 | Labelled "cm", value was mm | mm |
-| `34300 / f` | `(38578 / f)^(1/1.046)` by default, prototype formula selectable |
+| `34300 / f` | Same `34300 / f` by default; a power-law fit `(38578 / f)^(1/1.046)` is selectable in Settings |
 | Load estimate `6 * t_cm^2` kg | Removed, see below |
 | aubiojs from unpkg, unpinned | No dependencies |
 
@@ -88,23 +88,26 @@ the ice because of it. Easy to bring back if you want it.
 
 ## Results on the bundled samples
 
-| File | Label | Reading | Tone |
-| --- | --- | --- | --- |
-| 22.wav | 22 mm | 23 mm, steady | 1456 Hz |
-| 35.wav | 35 mm | 34 mm, steady | 965 Hz |
-| 45.wav | 45 mm | 47 mm, steady | 682 Hz |
-| 60.wav | 60 mm | 60 mm, steady | 529 Hz |
-| 80.wav | 80 mm | 85 mm, steady | 369 Hz |
-| 120.wav | 120 mm | 112 mm, steady | 277 Hz |
-| laser-gun-noises... | none | 51 mm, steady | 627 Hz |
+| File | Label | Default (34300 / f) | Fitted power law | Tone |
+| --- | --- | --- | --- | --- |
+| 22.wav | 22 mm | 24 mm | 23 mm | 1456 Hz |
+| 35.wav | 35 mm | 36 mm | 34 mm | 965 Hz |
+| 45.wav | 45 mm | 50 mm | 47 mm | 682 Hz |
+| 60.wav | 60 mm | 65 mm | 60 mm | 529 Hz |
+| 80.wav | 80 mm | 93 mm | 85 mm | 369 Hz |
+| 120.wav | 120 mm | 124 mm | 112 mm | 277 Hz |
+| laser-gun-noises... | none | 55 mm | 51 mm | 627 Hz |
+
+All readings are "steady". The default reads 3-16% high on these clips.
 
 **This is not validation.** The calibration was fitted on these same six clips,
-so the table only shows the detector finds the same peaks that went into the
-fit. Errors up to 7% remain even so.
+so its column only shows the detector finds the same peaks that went into the
+fit. The prototype's 34300 was most likely set from the 22 mm clip alone.
 
 ## What is a guess
 
-- **The calibration.** `f = 38578 * t^-1.046` is a least-squares fit to six
+- **The calibration.** `34300 / f` (default) matches the 22 mm clip; the
+  alternative `f = 38578 * t^-1.046` is a least-squares fit to six
   clips cut from one recording (`samples/ice-thickness-sounds.mp3`). Unknown:
   where it was recorded, ice type, temperature, how the ice was struck, how far
   the mic was from the strike. I don't have a verified physical model linking

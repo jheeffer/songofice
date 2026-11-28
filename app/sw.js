@@ -1,5 +1,5 @@
 // Offline app shell. Bump VERSION when any listed file changes.
-const VERSION = "songofice-v1";
+const VERSION = "songofice-v2";
 const SHELL = ["./", "index.html", "style.css", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png",
   "js/app.js", "js/analyzer.js", "js/dsp.js", "js/calibration.js", "js/sources.js", "js/capture-worklet.js"];
 

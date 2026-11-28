@@ -6,26 +6,28 @@
 // snow ice), temperature, or how the sound was excited. Treat every reading as
 // uncalibrated until it is checked against drilled thickness measurements.
 
+export const DEFAULT_CALIBRATION = "prototype";
+
 export const CALIBRATIONS = {
-  "fit-samples": {
-    label: "Power-law fit to the 6 sample clips (default)",
-    A: 38578,
-    b: 1.046,
-    source: "Log-log least-squares fit of the dominant peak of samples/22..120.wav",
-  },
   prototype: {
-    label: "Prototype: 34300 / f",
+    label: "Prototype: 34300 / f (default)",
     A: 34300,
     b: 1,
     source: "Original index.html; matches the 22 mm clip, reads ~5-15% high on thicker clips",
   },
+  "fit-samples": {
+    label: "Power-law fit to the 6 sample clips",
+    A: 38578,
+    b: 1.046,
+    source: "Log-log least-squares fit of the dominant peak of samples/22..120.wav",
+  },
 };
 
-export function thicknessMm(frequencyHz, cal = CALIBRATIONS["fit-samples"]) {
+export function thicknessMm(frequencyHz, cal = CALIBRATIONS[DEFAULT_CALIBRATION]) {
   if (!(frequencyHz > 0)) return NaN;
   return Math.pow(cal.A / frequencyHz, 1 / cal.b);
 }
 
-export function frequencyFor(thickness, cal = CALIBRATIONS["fit-samples"]) {
+export function frequencyFor(thickness, cal = CALIBRATIONS[DEFAULT_CALIBRATION]) {
   return cal.A / Math.pow(thickness, cal.b);
 }
