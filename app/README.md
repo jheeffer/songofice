@@ -44,7 +44,7 @@ only allows the mic while the app is in the foreground.
 ## How it works
 
 ```
-source (mic | file | later: tab audio, URL)          js/sources.js
+source (mic | file | YouTube via tab audio)          js/sources.js, js/youtube.js
   -> mono Float32 chunks -> IceSession                 js/analyzer.js
        IceAnalyzer: high-pass 60 Hz
          -> 512-sample hop levels
@@ -92,7 +92,7 @@ same `IceSession` a file uses, so mic and file readings are directly comparable.
 | Lake / river | k = 4 / 3.5; minimum 10 / 11.5 cm (cautious) | Trans Mountain Ice Assessment & Safety Guideline (2025) p. 6, 8; k = 4 for a skater also in Iskunskap |
 | Clear ice / white ice / not sure / spring ice | strength × 1 / 0.5 / 0.5 / no estimate; minimum 10 / 20 / 20 cm | Half strength: Syke (vesi.fi), NRC review (Barrette 2015). 10 and 20 cm: Swedish Lifesaving Society as quoted by Sportlabbet (secondhand). Spring ice: Syke |
 
-The main result is the capacity k·h² in kg. Next to it a Yes / No icon compares it with your weight (Settings); "Yes, but" when the formula says yes but the ice is under the minimum thickness for that ice and risk level. Applicable warnings sit behind a warning icon. It never says "safe"; Sources disagree a lot on minimums (Syke says 5 cm clear ice for one person walking; the Swedish Lifesaving Society 10 cm); the defaults take the stricter value. Note that the minimums usually decide the outcome for one person, not k·h².
+The main result is the capacity k·h² in kg. Next to it a Yes / No icon compares it with the weight you enter in the same section; "Yes, but" when the formula says yes but the ice is under the minimum thickness for that ice and risk level. Applicable warnings sit behind a warning icon. It never says "safe"; Sources disagree a lot on minimums (Syke says 5 cm clear ice for one person walking; the Swedish Lifesaving Society 10 cm); the defaults take the stricter value. Note that the minimums usually decide the outcome for one person, not k·h².
 
 ## Results on the bundled samples
 
@@ -131,11 +131,62 @@ fit. The prototype's 34300 was most likely set from the 22 mm clip alone.
 
 Settings has "Save last 30 s of audio", which saves exactly what the app heard as a WAV. `node test/run-samples.mjs -v file.wav` replays it through the same analysis. Recordings of real strikes with drilled thickness, and of rooms or wind that cause false strikes, are what the thresholds most need.
 
+## YouTube input
+
+`js/youtube.js`, the YouTube option of the source picker (Live, File, YouTube; one Listen button). Where YouTube is unavailable the panel says why and lists alternatives. Paste a link, optionally a
+start and end time (`90`, `1:30`, `1m30s`; a `?t=` in the link fills the start).
+
+How it works: the video plays in YouTube's own embedded player (IFrame Player API)
+inside the app, and the app captures this tab's sound with
+`getDisplayMedia({ preferCurrentTab: true })`. Only audio heard while the player is
+playing and its time is inside the range reaches the analyser. Strikes are listed
+at their time in the video. Playback is real time: a 2-minute range takes 2 minutes.
+
+**Chrome or Edge on a computer only** (decided 2026-11-29). Firefox can't share a tab's sound
+([bug 1541425](https://bugzilla.mozilla.org/show_bug.cgi?id=1541425), open since 2019, "low priority for us at the moment"),
+and no mobile browser, Chrome on Android included, has screen or tab capture. Tried and dropped: listening
+through an audio input. Without a loopback device that means a phone mic hearing its own speaker; with the
+sample clips high-passed at 500 Hz (my rough stand-in for a phone speaker), 22-60 mm still read about right
+but 80 and 120 mm read 14-16 mm, because their tones (370, 277 Hz) were gone.
+
+Why this route, and the options rejected:
+
+| Option | Verdict |
+| --- | --- |
+| Fetch the audio stream in the page | Not possible: YouTube's media servers send no CORS headers, and YouTube's terms allow content only through its player. |
+| Server or local `yt-dlp` step, then analyse the file | Fast and exact, any browser. But it downloads the content, which the YouTube Terms of Service forbid without permission, and a server would need hosting (and YouTube increasingly blocks datacenter IPs: my understanding, not verified). Still works by hand with the File source for videos you may download (your own, Creative Commons). |
+| Embedded player + tab audio capture (chosen) | Static page, nothing downloaded or stored. Chrome/Edge desktop only, real time, the user must approve tab sharing. |
+
+Limits and open points:
+
+- **Browsers.** `preferCurrentTab` is Chromium-only (Chrome 94+, Edge 94+); Firefox and
+  Safari don't support it, and no mobile browser does
+  ([caniuse](https://caniuse.com/mdn-api_mediadevices_getdisplaymedia_prefercurrenttab_option)).
+  `getDisplayMedia` must have a video track ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia));
+  the app stops it right away and keeps only audio. The panel is disabled on phones.
+- **YouTube's API policies.** The [developer policies guide](https://developers.google.com/youtube/terms/developer-policies-guide)
+  lists "Using YouTube's API to separate or isolate video or audio components from a video" as
+  not allowed. Capturing the tab while the official player plays is not using the API
+  to extract audio, the video stays visible and nothing is kept, but analysing the
+  sound could still be read as isolating it. That reading is my interpretation, not
+  settled. Fine for personal use in my view; check before publishing this widely.
+- **Not stored.** For the same reason "Save last 30 s of audio" is turned off while a
+  YouTube video is the source.
+- **Ads, other sounds.** Anything the tab plays while the player reports "playing" and
+  a time inside the range is analysed. What the player reports during an embedded ad is
+  untested (YouTube was not reachable from the build machine), so an ad may be analysed.
+- **Videos that block embedding** (player errors 101/150) cannot be used this way.
+- **Accuracy vs. files.** In a headless test (fake player playing a sample clip, real tab
+  capture), the 120 mm clip read the same as file analysis (122-127 mm per strike);
+  on the short 22 mm clip 2 of 4 strikes read differently (304 and 94 mm instead of 23-24 mm),
+  so tab audio is not bit-identical to decoding a file. Cause not investigated.
+- `node test/browser-youtube.cjs clip.wav 4 7.5` runs that end-to-end test (headless
+  Chromium with `--headless=new`; the old headless shell has no `getDisplayMedia`).
+
 ## Next steps
 
 1. Collect field recordings with drilled thickness (and ice type, temperature,
    strike method, mic distance), then refit `js/calibration.js` and the thresholds.
 2. Test on real phones, especially iOS Safari mic constraints.
-3. More sources on the same `sink` interface: tab audio via `getDisplayMedia`
-   (Chromium desktop; the practical route for YouTube, which a page cannot
-   download), and media URLs via `createMediaElementSource`.
+3. Try the YouTube panel against real YouTube videos (ads, buffering, embed errors).
+4. Media URLs via `createMediaElementSource`, for same-origin or CORS-enabled files.

@@ -1,7 +1,7 @@
 // Offline app shell. Bump VERSION when any listed file changes.
-const VERSION = "songofice-v8";
+const VERSION = "songofice-v9";
 const SHELL = ["./", "index.html", "style.css", "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png",
-  "js/app.js", "js/analyzer.js", "js/dsp.js", "js/calibration.js", "js/load.js", "js/sources.js", "js/capture-worklet.js"];
+  "js/app.js", "js/analyzer.js", "js/dsp.js", "js/calibration.js", "js/load.js", "js/sources.js", "js/youtube.js", "js/capture-worklet.js"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(

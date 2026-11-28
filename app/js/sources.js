@@ -6,14 +6,10 @@
 // never touches detection code.
 //
 // Implemented: MicSource (live), FileSource (audio files and video files with
-// an audio track the browser can decode).
-// Planned, same interface:
-//   - Tab/screen audio via getDisplayMedia({audio:true}) -> StreamSource. Works
-//     in Chromium desktop only; this is the realistic route for YouTube in a
-//     browser, since a page cannot fetch YouTube audio directly (CORS, and
-//     YouTube's terms forbid downloading).
-//   - URL / <video> element via createMediaElementSource -> worklet, for
-//     same-origin or CORS-enabled media.
+// an audio track the browser can decode), YouTubeSource (js/youtube.js: the
+// embedded player's sound via tab capture, a StreamSource).
+// Planned, same interface: URL / <video> element via createMediaElementSource
+// -> worklet, for same-origin or CORS-enabled media.
 
 let sharedContext = null;
 let workletLoaded = null;

@@ -85,3 +85,24 @@ details input { width: 6rem; }
 .events li.old { opacity: .45; }
 .settings h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 1rem 0 .2rem; }
 .settings details { margin: .8rem 0 0; padding: 8px 10px; }
+.yt-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-top: .6rem; }
+.yt-form label { display: flex; flex-direction: column; align-items: stretch; gap: 2px; margin: 0; font-size: .85rem; color: var(--muted); min-width: 0; }
+.yt-form .wide { grid-column: 1 / -1; }
+.yt-form input { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px;  width: 100%; max-width: none; padding: .35rem .5rem; }
+.rec-file { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }
+.rec-file .small { margin: 0; }
+.yt-player:not(:empty) { margin-top: .6rem; }
+.yt-player iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 8px; display: block; }
+.segmented { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.segmented label { position: relative; text-align: center; cursor: pointer; }
+.segmented label + label { border-left: 1px solid var(--line); }
+.segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.segmented span { display: block; padding: .55rem .4rem; font-weight: 600; color: var(--muted); }
+.segmented input:checked + span { background: var(--accent); color: var(--on-accent); }
+.segmented input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -3px; }
+.source-opts { margin-top: 12px; }
+.source .controls { margin-top: 12px; }
+#sourceInfo:empty { display: none; }
+.notice { border-left: 3px solid var(--warn); padding: 2px 0 2px 12px; font-size: .9rem; }
+.notice p { margin: .3rem 0; } .notice ul { margin: .2rem 0 .3rem; padding-left: 1.1rem; display: grid; gap: 4px; }
+button:disabled { opacity: .45; cursor: not-allowed; }

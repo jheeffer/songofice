@@ -31,19 +31,53 @@
       </dl>
     </section>
 
-    <section class="controls">
-      <button id="listen" class="primary">Listen</button>
-      <label class="button" for="file">Analyse file</label>
-      <input id="file" type="file" accept="audio/*,video/*" hidden>
-      <button id="reset">Reset</button>
+    <section class="source">
+      <div class="segmented" role="radiogroup" aria-label="Sound source">
+        <label><input type="radio" name="source" value="mic" checked><span>Live</span></label>
+        <label><input type="radio" name="source" value="file"><span>File</span></label>
+        <label><input type="radio" name="source" value="youtube"><span>YouTube</span></label>
+      </div>
+
+      <div data-source="file" class="source-opts" hidden>
+        <p class="rec-file"><label class="button" for="file">Choose file…</label>
+          <input id="file" type="file" accept="audio/*,video/*" hidden>
+          <span id="fileName" class="small">WAV, MP3, M4A, MP4 or anything else your browser can play.</span></p>
+      </div>
+
+      <div data-source="youtube" class="source-opts" hidden>
+        <div id="ytUnavailable" class="notice" hidden>
+          <p><b>YouTube isn't available in this browser.</b> <span id="ytWhy"></span></p>
+          <p>Alternatives:</p>
+          <ul>
+            <li>Open this page in Chrome or Edge on a computer.</li>
+            <li>If you may download the video (your own, or Creative Commons), save it and use <b>File</b>.</li>
+            <li>Play the video on another device next to this one and use <b>Live</b>. Speakers lose the low tones of thick ice, so trust only thin-ice readings.</li>
+          </ul>
+        </div>
+        <div id="ytForm" class="yt-form">
+          <label class="wide">Video link <input id="ytUrl" type="url" inputmode="url" placeholder="https://youtu.be/… or https://www.youtube.com/watch?v=…" autocomplete="off"></label>
+          <label>From <input id="ytStart" type="text" inputmode="numeric" placeholder="0:00" autocomplete="off"></label>
+          <label>To <input id="ytEnd" type="text" inputmode="numeric" placeholder="end" autocomplete="off"></label>
+        </div>
+        <div id="ytPlayer" class="yt-player"></div>
+        <p id="ytHowTo" class="small">Plays in YouTube's own player, in real time; the app listens to this tab's sound
+          (pick "This tab" and keep "Share tab audio" on). Times: 90, 1:30 or 1m30s. Chrome or Edge on a computer only.
+          Nothing is downloaded or saved.</p>
+      </div>
+
+      <div class="controls">
+        <button id="listen" class="primary">Listen</button>
+      </div>
+      <div id="sourceInfo" class="small" aria-live="polite"></div>
     </section>
-    <div id="sourceInfo" class="small"></div>
 
     <section class="load" aria-live="polite">
       <h2>Will it hold?</h2>
       <div class="load-form">
         <label>Ice type <select id="loadIce"></select></label>
         <label>Water <select id="loadWater"></select></label>
+        <label>Risk you accept <select id="loadRisk"></select></label>
+        <label>Your weight with gear, kg <input id="loadWeight" type="number" min="20" max="300" step="5"></label>
       </div>
       <div class="capacity-row">
         <div>
@@ -61,7 +95,6 @@
           </span>
         </div>
       </div>
-      <p id="loadSettings" class="small"></p>
       <details>
         <summary>Where these numbers come from</summary>
         <p class="small">Capacity = k × h² (kg, cm), Gold's formula. k is 4 on lakes and 3.5 on rivers
@@ -112,10 +145,6 @@
 
     <details class="settings">
       <summary>Settings</summary>
-      <h3>You</h3>
-      <label>Your weight with gear, kg <input id="loadWeight" type="number" min="20" max="300" step="5"></label>
-      <label>How much risk do you accept? <select id="loadRisk"></select></label>
-      <h3>Measuring</h3>
       <label>Sensitivity <select id="sensitivity">
         <option value="-35">Low: only loud strikes</option>
         <option value="-45">Normal</option>
