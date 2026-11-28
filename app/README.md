@@ -1,0 +1,125 @@
+# Song of Ice app (v0.1, experimental)
+
+Estimates ice thickness from the sound of a strike on the ice, from the live
+microphone or from an audio/video file. Installable web app (PWA), no build step.
+
+> **Not a safety device.** The thickness model is fitted to one recording and has
+> never been checked against drilled measurements. See "What is a guess" below.
+
+## Run it
+
+```sh
+cd app
+npm start            # = python3 -m http.server 8123, any static server works
+# open http://localhost:8123
+```
+
+The microphone needs a secure origin: `localhost`, or HTTPS when opened from a
+phone. Any static HTTPS host works (GitHub Pages, Netlify, ...). Once loaded the
+app works offline and can be installed ("Add to Home Screen" / "Install app").
+
+Tests:
+
+```sh
+npm test             # unit tests: synthetic strikes, noise, knocks, sample clips (needs ffmpeg)
+npm run samples      # per-file readings for everything in ../samples   (-v for the timeline)
+node test/browser-mic.cjs some.wav   # headless Chromium, the wav played as the microphone
+```
+
+## Why a PWA (and not Flutter)
+
+- The prototype is already Web Audio. A PWA keeps that and runs on Android,
+  iOS, Windows, macOS and Linux from one codebase with nothing to install.
+- What the app needs (raw mic PCM, AudioWorklet, decoding audio and video
+  files) is in the browser. In Flutter, raw PCM capture and file decoding come
+  from third-party plugins per platform, and Flutter web runs on Web Audio anyway.
+- If app-store presence or background recording is needed later, the same code
+  can be wrapped with Capacitor.
+
+Known PWA trade-offs, not yet tested on devices: iOS Safari may not honour
+the request to turn off echo cancellation / noise suppression / auto gain
+(the app reads back what the browser actually applied and shows it), and iOS
+only allows the mic while the app is in the foreground.
+
+## How it works
+
+```
+source (mic | file | later: tab audio, URL)          js/sources.js
+  -> mono Float32 chunks -> IceSession                 js/analyzer.js
+       IceAnalyzer: high-pass 60 Hz
+         -> 512-sample hop levels
+         -> background = quietest hop in the last 0.5 s
+         -> strike onset when a hop jumps 12 dB above background
+         -> strike ends on decay, a new onset, or 1 s
+         -> reject if SNR < 15 dB or shorter than 60 ms
+         -> Welch spectrum of the strike, most locally prominent peak in 100-3000 Hz
+       ReadingAggregator: sum normalised spectra of strikes from the last 4 s
+         -> most prominent peak = the reading
+         -> "steady" only with >= 3 strikes, >= 8 dB prominence, >= 40% of strikes agreeing (within 8%)
+  -> thickness = (A / f)^(1/b)                         js/calibration.js
+```
+
+Why several strikes: on the sample clips only about 60% of single strikes put
+their strongest peak on the ice's tone; the rest land on the impact thump, a
+click or a harmonic. The tone is what repeats between strikes, so summing the
+spectra of a few strikes finds it reliably. A single strike is shown as
+provisional.
+
+The mic runs through an `AudioWorkletNode` (`js/capture-worklet.js`) into the
+same `IceSession` a file uses, so mic and file readings are directly comparable.
+
+## Changes from the prototype (`../index.html`)
+
+| Prototype | Now |
+| --- | --- |
+| `ScriptProcessorNode` (deprecated) | `AudioWorklet` |
+| Default `getUserMedia`: echo cancellation, noise suppression, auto gain on | All three requested off; applied values shown |
+| Mic routed to the speakers (feedback risk) | Muted; nothing is played |
+| Running mean of every pitch frame | Strike detection, per-strike SNR gate, multi-strike agreement, confidence |
+| Pitches under 170 Hz dropped (caps at ~200 mm) | 100-3000 Hz, adjustable (~13-330 mm) |
+| Labelled "cm", value was mm | mm |
+| `34300 / f` | `(38578 / f)^(1/1.046)` by default, prototype formula selectable |
+| Load estimate `6 * t_cm^2` kg | Removed, see below |
+| aubiojs from unpkg, unpinned | No dependencies |
+
+The load estimate was removed on purpose: the constant 6 had no source, and
+showing a weight next to an unvalidated thickness invites someone to walk on
+the ice because of it. Easy to bring back if you want it.
+
+## Results on the bundled samples
+
+| File | Label | Reading | Tone |
+| --- | --- | --- | --- |
+| 22.wav | 22 mm | 23 mm, steady | 1456 Hz |
+| 35.wav | 35 mm | 34 mm, steady | 965 Hz |
+| 45.wav | 45 mm | 47 mm, steady | 682 Hz |
+| 60.wav | 60 mm | 60 mm, steady | 529 Hz |
+| 80.wav | 80 mm | 85 mm, steady | 369 Hz |
+| 120.wav | 120 mm | 112 mm, steady | 277 Hz |
+| laser-gun-noises... | none | 51 mm, steady | 627 Hz |
+
+**This is not validation.** The calibration was fitted on these same six clips,
+so the table only shows the detector finds the same peaks that went into the
+fit. Errors up to 7% remain even so.
+
+## What is a guess
+
+- **The calibration.** `f = 38578 * t^-1.046` is a least-squares fit to six
+  clips cut from one recording (`samples/ice-thickness-sounds.mp3`). Unknown:
+  where it was recorded, ice type, temperature, how the ice was struck, how far
+  the mic was from the strike. I don't have a verified physical model linking
+  this tone to thickness; the relation here is purely empirical.
+- **Every threshold marked `GUESS` in `js/analyzer.js`** (onset 12 dB, SNR 15 dB,
+  prominence 8 dB, agreement 40%, 4 s window). Tuned by eye on the samples, not
+  on field data.
+- **The confidence bar** is a heuristic (agreement × prominence × strike count),
+  not a probability.
+
+## Next steps
+
+1. Collect field recordings with drilled thickness (and ice type, temperature,
+   strike method, mic distance), then refit `js/calibration.js` and the thresholds.
+2. Test on real phones, especially iOS Safari mic constraints.
+3. More sources on the same `sink` interface: tab audio via `getDisplayMedia`
+   (Chromium desktop; the practical route for YouTube, which a page cannot
+   download), and media URLs via `createMediaElementSource`.

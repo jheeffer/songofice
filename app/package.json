@@ -1,0 +1,12 @@
+{
+  "name": "songofice-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Song of Ice: estimate ice thickness from the sound of a strike. PWA, no build step.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8123",
+    "test": "node --test test/*.test.mjs",
+    "samples": "node test/run-samples.mjs"
+  }
+}

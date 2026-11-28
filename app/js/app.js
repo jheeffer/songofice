@@ -1,0 +1,213 @@
+import { IceSession, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyzer.js";
+import { CALIBRATIONS } from "./calibration.js";
+import { MicSource, FileSource } from "./sources.js";
+import { fft, hann } from "./dsp.js";
+
+const $ = (id) => document.getElementById(id);
+const SETTINGS_KEY = "songofice.settings.v1";
+
+// ---------- settings ----------
+const settings = { calibration: "fit-samples", onsetDb: DEFAULTS.onsetDb, minSnrDb: DEFAULTS.minSnrDb,
+  windowSec: AGGREGATE_DEFAULTS.windowSec, fMin: DEFAULTS.fMin, fMax: DEFAULTS.fMax };
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch {}
+if (!CALIBRATIONS[settings.calibration]) settings.calibration = "fit-samples";
+const analyzerOptions = () => ({ onsetDb: +settings.onsetDb, minSnrDb: +settings.minSnrDb, fMin: +settings.fMin,
+  fMax: +settings.fMax, calibration: CALIBRATIONS[settings.calibration] });
+const aggregateOptions = () => ({ windowSec: +settings.windowSec });
+
+function initSettings() {
+  for (const [key, cal] of Object.entries(CALIBRATIONS)) $("calibration").add(new Option(cal.label, key));
+  for (const key of Object.keys(settings)) {
+    const el = $(key);
+    el.value = settings[key];
+    el.addEventListener("change", () => {
+      settings[key] = el.value;
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}
+      session?.analyzer.setOptions(analyzerOptions());
+      session?.aggregator.setOptions(aggregateOptions());
+      $("calSource").textContent = "Calibration source: " + CALIBRATIONS[settings.calibration].source;
+    });
+  }
+  $("calSource").textContent = "Calibration source: " + CALIBRATIONS[settings.calibration].source;
+}
+
+// ---------- the sink every source feeds ----------
+let session = null, source = null, sampleRate = 48000;
+let events = [];
+const tail = new Float32Array(4096); // most recent raw samples, for the live spectrum
+
+const sink = {
+  begin(sr) {
+    sampleRate = sr;
+    if (!session || session.analyzer.sampleRate !== sr) newSession();
+  },
+  push(chunk) {
+    if (chunk.length >= tail.length) tail.set(chunk.subarray(chunk.length - tail.length));
+    else { tail.copyWithin(0, chunk.length); tail.set(chunk, tail.length - chunk.length); }
+    const { events: ev, reading } = session.push(chunk);
+    if (ev.length) { events.push(...ev); events = events.slice(-50); render(reading); }
+  },
+  end() { const { events: ev, reading } = session.flush(); events.push(...ev); render(reading); },
+};
+
+function newSession() {
+  session = new IceSession(sampleRate, analyzerOptions(), aggregateOptions());
+  events = [];
+  render(null);
+}
+
+// ---------- rendering ----------
+function render(reading) {
+  const card = document.querySelector(".reading");
+  card.classList.toggle("steady", !!reading?.steady);
+  card.classList.toggle("provisional", !!reading && !reading.steady);
+  $("thickness").textContent = reading ? Math.round(reading.thicknessMm) : "--";
+  $("frequency").textContent = reading ? `${Math.round(reading.frequency)} Hz` : "--";
+  $("range").textContent = reading?.rangeMm ? `${Math.round(reading.rangeMm[0])}–${Math.round(reading.rangeMm[1])} mm` : "--";
+  $("strikes").textContent = reading?.events ?? 0;
+  $("agreement").textContent = reading ? `${Math.round(reading.agreement * 100)}%` : "--";
+  $("confidence").style.width = `${Math.round((reading?.confidence ?? 0) * 100)}%`;
+  $("status").textContent = !reading
+    ? (source ? "Listening. Strike the ice a few times." : "Press Listen, then strike the ice (a stone, a pole, a skate).")
+    : reading.steady ? "Steady reading" : "Provisional: " + reading.reasons.join(", ");
+  lastReading = reading;
+
+  const tol = AGGREGATE_DEFAULTS.agreementTolerance;
+  $("events").replaceChildren(...events.slice(-15).reverse().map((e) => {
+    const li = document.createElement("li");
+    const agrees = reading && e.accepted && Math.abs(e.frequency / reading.frequency - 1) <= tol;
+    li.className = e.accepted ? (agrees ? "agree" : "") : "rejected";
+    li.innerHTML = `<span>${e.time.toFixed(1)} s</span><span>${Math.round(e.frequency)} Hz</span>` +
+      `<span>${Math.round(e.thicknessMm)} mm</span><span>${e.accepted ? `SNR ${Math.round(e.snrDb)} dB` : e.reasons.join(", ")}</span>`;
+    return li;
+  }));
+}
+
+let lastReading = null;
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function fitCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.getAttribute("height");
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { g, w, h: +h };
+}
+
+function drawLevel() {
+  const { g, w, h } = fitCanvas($("level"));
+  g.clearRect(0, 0, w, h);
+  const st = session?.analyzer.state;
+  const x = (db) => Math.max(0, Math.min(w, ((db + 90) / 90) * w)); // -90..0 dBFS
+  g.fillStyle = css("--line"); g.fillRect(0, h / 2 - 6, w, 12);
+  if (st && source) {
+    g.fillStyle = st.inEvent ? css("--accent") : css("--accent-2");
+    g.fillRect(0, h / 2 - 6, x(st.levelDb), 12);
+    if (st.floorDb != null) {
+      g.fillStyle = css("--muted"); g.fillRect(x(st.floorDb) - 1, h / 2 - 10, 2, 20);
+      g.fillStyle = css("--warn"); g.fillRect(x(st.floorDb + +settings.onsetDb) - 1, h / 2 - 14, 2, 28);
+    }
+  }
+  g.fillStyle = css("--muted"); g.font = "10px system-ui";
+  for (const db of [-80, -60, -40, -20, 0]) g.fillText(`${db}`, Math.min(x(db), w - 12), h - 1);
+}
+
+const re = new Float64Array(4096), im = new Float64Array(4096);
+function drawSpectrum() {
+  const { g, w, h } = fitCanvas($("spectrum"));
+  g.clearRect(0, 0, w, h);
+  const fLo = 50, fHi = 5000;
+  const fx = (f) => (Math.log(f / fLo) / Math.log(fHi / fLo)) * w;
+  // grid
+  g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.font = "10px system-ui"; g.lineWidth = 1;
+  for (const f of [100, 200, 500, 1000, 2000, 4000]) {
+    g.beginPath(); g.moveTo(fx(f), 0); g.lineTo(fx(f), h - 12); g.stroke();
+    g.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, fx(f) + 2, h - 2);
+  }
+  // shaded excluded bands
+  g.fillStyle = css("--line"); g.globalAlpha = 0.5;
+  g.fillRect(0, 0, fx(+settings.fMin), h - 12); g.fillRect(fx(+settings.fMax), 0, w, h - 12); g.globalAlpha = 1;
+
+  const plot = (power, binHz, norm, style, fill) => {
+    let max = -Infinity;
+    for (let k = 1; k < power.length; k++) max = Math.max(max, power[k]);
+    const y = (p) => (h - 12) * (1 - Math.max(0, (10 * Math.log10(p / max + 1e-12) + norm) / norm));
+    g.beginPath();
+    let first = true;
+    for (let px = 0; px < w; px++) {
+      const f0 = fLo * Math.pow(fHi / fLo, px / w), f1 = fLo * Math.pow(fHi / fLo, (px + 1) / w);
+      let p = 0;
+      for (let k = Math.floor(f0 / binHz); k <= Math.ceil(f1 / binHz) && k < power.length; k++) p = Math.max(p, power[k]);
+      first ? g.moveTo(px, y(p)) : g.lineTo(px, y(p)); first = false;
+    }
+    if (fill) { g.lineTo(w, h - 12); g.lineTo(0, h - 12); g.closePath(); g.fillStyle = style; g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1; }
+    else { g.strokeStyle = style; g.stroke(); }
+  };
+  if (lastReading) {
+    const s = lastReading.spectrum;
+    plot(s.power, s.sampleRate / s.nfft, 40, css("--accent"), true);
+    g.fillStyle = lastReading.steady ? css("--good") : css("--warn");
+    g.fillRect(fx(lastReading.frequency) - 1, 0, 3, h - 12);
+  }
+  if (source) {
+    const win = hann(tail.length); re.fill(0); im.fill(0);
+    for (let i = 0; i < tail.length; i++) re[i] = tail[i] * win[i];
+    fft(re, im);
+    const p = new Float64Array(tail.length / 2);
+    for (let k = 0; k < p.length; k++) p[k] = re[k] * re[k] + im[k] * im[k];
+    plot(p, sampleRate / tail.length, 60, css("--text"), false);
+  }
+}
+
+function frame() { drawLevel(); drawSpectrum(); requestAnimationFrame(frame); }
+
+// ---------- controls ----------
+async function toggleMic() {
+  if (source?.kind === "mic") return stopSource();
+  stopSource();
+  const mic = new MicSource();
+  try {
+    source = mic;
+    $("listen").textContent = "Stop"; $("listen").classList.add("on");
+    const s = await mic.start(sink);
+    const flags = ["echoCancellation", "noiseSuppression", "autoGainControl"]
+      .map((k) => `${k.replace(/[A-Z]/g, (c) => " " + c.toLowerCase())}: ${s[k] === undefined ? "unknown" : s[k] ? "ON" : "off"}`);
+    $("sourceInfo").textContent = `Microphone at ${sampleRate} Hz. ${flags.join(", ")}.` +
+      (s.echoCancellation || s.noiseSuppression || s.autoGainControl ? " This browser ignored the request for raw audio; readings may suffer." : "");
+    render(session.reading);
+  } catch (err) {
+    source = null; resetButton();
+    $("sourceInfo").textContent = `Microphone unavailable: ${err.name}: ${err.message}`;
+  }
+}
+
+function resetButton() { $("listen").textContent = "Listen"; $("listen").classList.remove("on"); }
+function stopSource() { source?.stop(); source = null; resetButton(); render(session?.reading ?? null); }
+
+async function analyseFile(file) {
+  stopSource();
+  newSession();
+  const fs = new FileSource(file);
+  source = fs;
+  $("sourceInfo").textContent = `Analysing ${file.name}…`;
+  try {
+    const info = await fs.start(sink, { onProgress: (p) => ($("sourceInfo").textContent = `Analysing ${file.name}… ${Math.round(p * 100)}%`) });
+    $("sourceInfo").textContent = `${file.name}: ${info.duration.toFixed(1)} s at ${info.sampleRate} Hz, ${events.filter((e) => e.accepted).length} strikes.`;
+  } catch (err) {
+    $("sourceInfo").textContent = `Could not decode ${file.name} (${err.name}). Try a WAV, MP3, M4A or MP4 with an audio track.`;
+  }
+  if (source === fs) source = null;
+  render(session.reading);
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initSettings();
+  newSession();
+  $("listen").addEventListener("click", toggleMic);
+  $("reset").addEventListener("click", () => { session.aggregator.reset(); session.reading = null; events = []; render(null); });
+  $("file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) analyseFile(f); e.target.value = ""; });
+  requestAnimationFrame(frame);
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
+});
+
+// for tests / debugging
+window.songOfIce = { get session() { return session; }, get events() { return events; } };
