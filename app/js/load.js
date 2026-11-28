@@ -68,16 +68,12 @@ export const RISKS = {
   },
 };
 
-// INTERPRETATION / GUESS: the acoustic thickness reads 3-16% high on the labelled
-// sample clips with the default calibration, so only 85% of the reading is used.
-export const MEASUREMENT_FACTOR = 0.85;
-
 export const LOAD_DEFAULTS = { risk: "cautious", ice: "unknown", water: "lake", weightKg: 100 };
 
 /**
  * @param {number} measuredMm  acoustic thickness reading
  * @param {object} s  settings like LOAD_DEFAULTS
- * @returns {{status, capacityKg, loadKg, usedCm, k, minCm, reasons: string[]}}
+ * @returns {{status, holds, belowMinimum, capacityKg, loadKg, usedCm, k, minCm, reasons: string[]}}
  *   status: "no-estimate" | "below-minimum" | "over-capacity" | "meets-guidance"
  */
 export function assessLoad(measuredMm, s = LOAD_DEFAULTS) {
@@ -92,7 +88,7 @@ export function assessLoad(measuredMm, s = LOAD_DEFAULTS) {
   if (ice.strength === 0)
     return { status: "no-estimate", loadKg, reasons: ["spring ice can give way at any thickness"] };
 
-  const usedCm = (measuredMm / 10) * MEASUREMENT_FACTOR;
+  const usedCm = measuredMm / 10;
   const k = (river ? risk.kRiver : risk.kLake) * ice.strength;
   const capacityKg = k * usedCm * usedCm;
   const minCm = Math.max(ice.white ? risk.minWhite : risk.minClear, river ? risk.minRiver : 0);
@@ -100,12 +96,14 @@ export function assessLoad(measuredMm, s = LOAD_DEFAULTS) {
   let status = "meets-guidance";
   if (usedCm < minCm) { status = "below-minimum"; reasons.push(`guidance minimum for this situation is ${minCm} cm`); }
   if (capacityKg < loadKg) { status = status === "below-minimum" ? status : "over-capacity"; reasons.push(`load ${Math.round(loadKg)} kg exceeds estimate`); }
-  return { status, capacityKg, loadKg, usedCm, k, minCm, reasons };
+  return { status, holds: capacityKg >= loadKg, belowMinimum: usedCm < minCm, capacityKg, loadKg, usedCm, k, minCm, reasons };
 }
 
 /** Warnings that apply to these settings and this reading, most important first. */
-export function loadWarnings(s = LOAD_DEFAULTS, reading = null) {
+export function loadWarnings(s = LOAD_DEFAULTS, reading = null, result = null) {
   const w = [];
+  if (result?.belowMinimum)
+    w.push(`Thinner than the ${result.minCm} cm minimum that guidance gives for this ice at this risk level, whatever the formula says.`);
   if (s.ice === "spring") w.push("Spring ice can give way even when it is 20–30 cm thick, so no estimate is given.");
   if (s.risk && s.risk !== "cautious")
     w.push("Higher risk levels use the thinnest ice and highest k any source allows. People do skate on such ice, and some go through. " +
