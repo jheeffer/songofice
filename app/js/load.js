@@ -24,7 +24,6 @@
 //         15 cm or more gives better margin for skating in a group.
 //         https://sportlabbet.se/vintersport/issakerhet/  (secondhand)
 //  [TMR]  Trans Mountain p. 6: "A values range from 3.5 to 6 depending on overall risk tolerance."
-//  [CRREL] CRREL (2006) uses A = 10 kg/cm^2, as reported by [NRC] p. 10.
 //  [STL]  Storsjöns Långfärdsskridskoklubb, "Olika isar": a skater can skate on 4 cm of prime
 //         clear ice; 3 cm bears 90 kg, 5 cm 250 kg (that example is k = 10).
 //         https://skridskoklubben.se/ut-och-%C3%A5k/olika-isar-1448428
@@ -61,23 +60,21 @@ export const RISKS = {
   },
   high: {
     label: "High risk (experienced, with safety gear)",
-    kLake: 10, kRiver: 8.75,           // [CRREL] A = 10; [STL] example is k = 10; river: INTERPRETATION
+    kLake: 7, kRiver: 6.125,           // [NRC] p. 10-11: "in some of the most recent guidelines, the range is
+                                       // from 3.5 to 7"; 7 is the top. (CRREL uses 10, and the [STL] example
+                                       // works out to 10, but the user asked for less.) River: INTERPRETATION
     minClear: 4,                       // [STL] 4 cm prime clear ice for a skater
     minWhite: 6,                       // INTERPRETATION: x1.41
     minRiver: 4,                       // INTERPRETATION
   },
 };
 
-// INTERPRETATION / GUESS: the acoustic thickness reads 3-16% high on the labelled
-// sample clips with the default calibration, so only 85% of the reading is used.
-export const MEASUREMENT_FACTOR = 0.85;
-
 export const LOAD_DEFAULTS = { risk: "cautious", ice: "unknown", water: "lake", weightKg: 100 };
 
 /**
  * @param {number} measuredMm  acoustic thickness reading
  * @param {object} s  settings like LOAD_DEFAULTS
- * @returns {{status, capacityKg, loadKg, usedCm, k, minCm, reasons: string[]}}
+ * @returns {{status, holds, belowMinimum, capacityKg, loadKg, usedCm, k, minCm, reasons: string[]}}
  *   status: "no-estimate" | "below-minimum" | "over-capacity" | "meets-guidance"
  */
 export function assessLoad(measuredMm, s = LOAD_DEFAULTS) {
@@ -92,7 +89,7 @@ export function assessLoad(measuredMm, s = LOAD_DEFAULTS) {
   if (ice.strength === 0)
     return { status: "no-estimate", loadKg, reasons: ["spring ice can give way at any thickness"] };
 
-  const usedCm = (measuredMm / 10) * MEASUREMENT_FACTOR;
+  const usedCm = measuredMm / 10;
   const k = (river ? risk.kRiver : risk.kLake) * ice.strength;
   const capacityKg = k * usedCm * usedCm;
   const minCm = Math.max(ice.white ? risk.minWhite : risk.minClear, river ? risk.minRiver : 0);
@@ -100,12 +97,14 @@ export function assessLoad(measuredMm, s = LOAD_DEFAULTS) {
   let status = "meets-guidance";
   if (usedCm < minCm) { status = "below-minimum"; reasons.push(`guidance minimum for this situation is ${minCm} cm`); }
   if (capacityKg < loadKg) { status = status === "below-minimum" ? status : "over-capacity"; reasons.push(`load ${Math.round(loadKg)} kg exceeds estimate`); }
-  return { status, capacityKg, loadKg, usedCm, k, minCm, reasons };
+  return { status, holds: capacityKg >= loadKg, belowMinimum: usedCm < minCm, capacityKg, loadKg, usedCm, k, minCm, reasons };
 }
 
 /** Warnings that apply to these settings and this reading, most important first. */
-export function loadWarnings(s = LOAD_DEFAULTS, reading = null) {
+export function loadWarnings(s = LOAD_DEFAULTS, reading = null, result = null) {
   const w = [];
+  if (result?.belowMinimum)
+    w.push(`Thinner than the ${result.minCm} cm minimum that guidance gives for this ice at this risk level, whatever the formula says.`);
   if (s.ice === "spring") w.push("Spring ice can give way even when it is 20–30 cm thick, so no estimate is given.");
   if (s.risk && s.risk !== "cautious")
     w.push("Higher risk levels use the thinnest ice and highest k any source allows. People do skate on such ice, and some go through. " +

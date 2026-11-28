@@ -3,7 +3,7 @@ import { CALIBRATIONS, DEFAULT_CALIBRATION } from "./calibration.js";
 import { MicSource, FileSource } from "./sources.js";
 import { YouTubeSource, parseYouTubeUrl, parseTime, formatTime, rangeError, canCaptureTabAudio } from "./youtube.js";
 import { fft, hann } from "./dsp.js";
-import { assessLoad, loadWarnings, ICE_TYPES, WATERS, RISKS, LOAD_DEFAULTS, MEASUREMENT_FACTOR } from "./load.js";
+import { assessLoad, loadWarnings, ICE_TYPES, WATERS, RISKS, LOAD_DEFAULTS } from "./load.js";
 
 const $ = (id) => document.getElementById(id);
 const SETTINGS_KEY = "songofice.settings.v2"; // v2: default calibration changed to the prototype's
@@ -28,6 +28,7 @@ function initSettings() {
       session?.analyzer.setOptions(analyzerOptions());
       session?.aggregator.setOptions(aggregateOptions());
       $("calSource").textContent = "Calibration source: " + CALIBRATIONS[settings.calibration].source;
+      render(session?.reading ?? null);
     });
   }
   $("calSource").textContent = "Calibration source: " + CALIBRATIONS[settings.calibration].source;
@@ -53,29 +54,42 @@ function initLoad() {
   }
 }
 
-const LOAD_STATUS = {
-  "below-minimum": ["Too thin for this situation", "bad"],
-  "over-capacity": ["Load is more than the estimate", "bad"],
-  "meets-guidance": ["Meets the guidance. Still check the ice yourself.", "ok"],
+const ICONS = {
+  yes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  no: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
 };
-const RISKY_OK = "Within the risk you chose. Not within cautious guidance.";
 
 function renderLoad(reading) {
-  renderWarnings(reading?.steady ? loadWarnings(load, reading) : []);
-  const pill = $("loadStatus"), set = (id, v) => ($(id).textContent = v);
+  const set = (id, v) => ($(id).textContent = v);
+  const risk = RISKS[load.risk] ?? RISKS.cautious;
+  set("loadSettings", `For ${Math.round(+load.weightKg || LOAD_DEFAULTS.weightKg)} kg with gear, ${risk.label.toLowerCase()}. Change these in Settings.`);
+  const verdict = $("verdict");
   if (!reading?.steady) {
-    pill.textContent = "Needs a steady reading first"; pill.className = "pill";
-    for (const id of ["loadUsed", "loadCapacity", "loadLoad", "loadMin"]) set(id, "--");
+    set("loadCapacity", "--"); set("loadSub", reading ? "Needs a steady reading first" : "Measure the ice first");
+    verdict.hidden = true; renderWarnings([]);
     return;
   }
   const r = assessLoad(reading.thicknessMm, load);
-  let [text, cls] = LOAD_STATUS[r.status] ?? [`No estimate: ${r.reasons.join(", ")}`, "bad"];
-  if (r.status === "meets-guidance" && load.risk !== "cautious") [text, cls] = [RISKY_OK, ""];
-  pill.textContent = text; pill.className = `pill ${cls}`;
-  set("loadUsed", r.usedCm ? `${r.usedCm.toFixed(1)} cm (${Math.round(MEASUREMENT_FACTOR * 100)}% of reading)` : "--");
-  set("loadCapacity", r.capacityKg ? `${Math.round(r.capacityKg / 10) * 10} kg (k = ${r.k})` : "--");
-  set("loadLoad", `${Math.round(r.loadKg)} kg`);
-  set("loadMin", Number.isFinite(r.minCm) ? `${r.minCm} cm` : "--");
+  renderWarnings(loadWarnings(load, reading, r));
+  verdict.hidden = false;
+  const w = Math.round(r.loadKg);
+  let cls, icon, word, title;
+  if (r.status === "no-estimate") {
+    set("loadCapacity", "--"); set("loadSub", `No estimate: ${r.reasons.join(", ")}`);
+    [cls, icon, word, title] = ["no", ICONS.no, "No", "No estimate for this ice"];
+  } else {
+    set("loadCapacity", `≈ ${Math.round(r.capacityKg / 10) * 10}`);
+    const k = +r.k.toFixed(2);
+    set("loadSub", `k × thickness² = ${k} × (${r.usedCm.toFixed(1)} cm)², with k = ${k} for this ice and risk level`);
+    if (!r.holds) [cls, icon, word, title] = ["no", ICONS.no, "No", `Does not hold your ${w} kg`];
+    else if (r.belowMinimum) [cls, icon, word, title] = ["caution", ICONS.yes, "Yes, but",
+      `Holds your ${w} kg by the formula, but is thinner than the ${r.minCm} cm minimum. See the warnings.`];
+    else [cls, icon, word, title] = ["yes", ICONS.yes, "Yes", `Holds your ${w} kg by the formula. Still check the ice yourself.`];
+  }
+  verdict.className = `verdict ${cls}`;
+  verdict.innerHTML = `${icon}<span>${word}</span>`;
+  verdict.title = title;
+  verdict.setAttribute("aria-label", title);
 }
 
 function renderWarnings(list) {
@@ -84,21 +98,21 @@ function renderWarnings(list) {
   $("warnCount").textContent = list.length > 1 ? list.length : "";
   btn.setAttribute("aria-label", `${list.length} warning${list.length === 1 ? "" : "s"}`);
   $("warnList").replaceChildren(...list.map((t) => { const li = document.createElement("li"); li.textContent = t; return li; }));
-  if (!list.length) showWarnings(false);
+  if (!list.length) popovers.warn?.(false);
 }
 
-let warnPinned = false;
-function showWarnings(on) {
-  $("warnPopover").hidden = !on;
-  $("warnButton").setAttribute("aria-expanded", String(on));
-}
-function initWarnings() {
-  const btn = $("warnButton"), wrap = btn.parentElement;
-  wrap.addEventListener("mouseenter", () => showWarnings(true));
-  wrap.addEventListener("mouseleave", () => { if (!warnPinned) showWarnings(false); });
-  btn.addEventListener("click", () => { warnPinned = !warnPinned; showWarnings(warnPinned); }); // touch: tap to toggle
-  btn.addEventListener("keydown", (e) => { if (e.key === "Escape") { warnPinned = false; showWarnings(false); } });
-  document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) { warnPinned = false; showWarnings(false); } });
+// Hover (mouse) or tap (touch) a small icon to show a popover; tap elsewhere or Escape closes it.
+const popovers = {};
+function initPopover(name, buttonId, popoverId) {
+  const btn = $(buttonId), pop = $(popoverId), wrap = btn.parentElement;
+  let pinned = false;
+  const show = (on) => { pop.hidden = !on; btn.setAttribute("aria-expanded", String(on)); if (!on) pinned = false; };
+  popovers[name] = show;
+  wrap.addEventListener("mouseenter", () => show(true));
+  wrap.addEventListener("mouseleave", () => { if (!pinned) show(false); });
+  btn.addEventListener("click", () => { pinned = !pinned; pop.hidden = !pinned; btn.setAttribute("aria-expanded", String(pinned)); });
+  btn.addEventListener("keydown", (e) => { if (e.key === "Escape") show(false); });
+  document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) show(false); });
 }
 
 // ---------- the sink every source feeds ----------
@@ -157,10 +171,14 @@ function render(reading) {
   const tol = AGGREGATE_DEFAULTS.agreementTolerance;
   const ignored = events.filter((e) => !e.accepted).length;
   $("ignored").textContent = ignored ? `${ignored} other sound${ignored === 1 ? "" : "s"} ignored (too quiet, too short or no tone).` : "";
+  const used = new Set(session?.aggregator.events ?? []);
+  for (const el of document.querySelectorAll(".win-sec")) el.textContent = settings.windowSec;
   $("events").replaceChildren(...events.filter((e) => e.accepted).slice(-15).reverse().map((e) => {
     const li = document.createElement("li");
-    const agrees = reading && e.accepted && Math.abs(e.frequency / reading.frequency - 1) <= tol;
-    li.className = e.accepted ? (agrees ? "agree" : "") : "rejected";
+    const inUse = used.has(e);
+    const agrees = reading && inUse && Math.abs(e.frequency / reading.frequency - 1) <= tol;
+    li.className = !inUse ? "old" : agrees ? "agree" : "";
+    li.title = !inUse ? "Older than the reading window: no longer used" : agrees ? "Used, and agrees with the reading" : "Used, but its own tone differs from the reading";
     li.innerHTML = `<span>${e.mediaTime != null ? formatTime(e.mediaTime) : `${e.time.toFixed(1)} s`}</span><span>${Math.round(e.frequency)} Hz</span>` +
       `<span>${Math.round(e.thicknessMm)} mm</span><span>${e.accepted ? `SNR ${Math.round(e.snrDb)} dB` : e.reasons.join(", ")}</span>`;
     return li;
@@ -361,7 +379,8 @@ async function analyseFile(file) {
 window.addEventListener("DOMContentLoaded", () => {
   initSettings();
   initLoad();
-  initWarnings();
+  initPopover("warn", "warnButton", "warnPopover");
+  initPopover("strikes", "strikeHelp", "strikePopover");
   initYouTube();
   newSession();
   $("listen").addEventListener("click", toggleMic);

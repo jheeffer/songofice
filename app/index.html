@@ -26,7 +26,7 @@
       <dl class="facts">
         <div><dt>Tone</dt><dd id="frequency">--</dd></div>
         <div><dt>Range</dt><dd id="range">--</dd></div>
-        <div><dt>Strikes</dt><dd id="strikes">0</dd></div>
+        <div><dt>Strikes used</dt><dd id="strikes">0</dd></div>
         <div><dt>Agree</dt><dd id="agreement">--</dd></div>
       </dl>
     </section>
@@ -57,29 +57,26 @@
     <section class="load" aria-live="polite">
       <h2>Will it hold?</h2>
       <div class="load-form">
-        <label class="wide">How much risk do you accept? <select id="loadRisk"></select></label>
         <label>Ice type <select id="loadIce"></select></label>
         <label>Water <select id="loadWater"></select></label>
-        <label>Your weight with gear, kg <input id="loadWeight" type="number" min="20" max="300" step="5"></label>
       </div>
-      <div id="loadResult" class="load-result">
-        <div class="status-row">
-          <div id="loadStatus" class="pill">Needs a steady reading first</div>
-          <span class="warn-wrap">
-            <button id="warnButton" class="warn-icon" type="button" aria-label="Warnings" aria-expanded="false" aria-controls="warnPopover" hidden>
+      <div class="capacity-row">
+        <div>
+          <div class="capacity"><span id="loadCapacity">--</span><span class="unit">kg</span></div>
+          <div id="loadSub" class="small">Needs a steady reading first</div>
+        </div>
+        <div class="verdict-row">
+          <span id="verdict" class="verdict" hidden></span>
+          <span class="pop-wrap">
+            <button id="warnButton" class="icon-btn" type="button" aria-label="Warnings" aria-expanded="false" aria-controls="warnPopover" hidden>
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3 2 21h20L12 3z" fill="var(--warn)"/><path d="M12 10v5" stroke="var(--panel)" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="18" r="1.3" fill="var(--panel)"/></svg>
               <span id="warnCount" class="warn-count"></span>
             </button>
-            <div id="warnPopover" class="warn-popover" role="tooltip" hidden><ul id="warnList"></ul></div>
+            <div id="warnPopover" class="popover" role="tooltip" hidden><ul id="warnList"></ul></div>
           </span>
         </div>
-        <dl class="load-facts">
-          <div><dt>Thickness used</dt><dd id="loadUsed">--</dd></div>
-          <div><dt>Estimated capacity</dt><dd id="loadCapacity">--</dd></div>
-          <div><dt>Your load</dt><dd id="loadLoad">--</dd></div>
-          <div><dt>Guidance minimum</dt><dd id="loadMin">--</dd></div>
-        </dl>
       </div>
+      <p id="loadSettings" class="small"></p>
       <details>
         <summary>Where these numbers come from</summary>
         <p class="small">Capacity = k × h² (kg, cm), Gold's formula. k is 4 on lakes and 3.5 on rivers
@@ -91,10 +88,9 @@
           (<a href="https://sportlabbet.se/vintersport/issakerhet/" target="_blank" rel="noopener">Sportlabbet</a>);
           11.5 cm on rivers (Trans Mountain).
           Risk levels: "accepting some risk" uses k = 6, the top of Trans Mountain's 3.5–6 range for risk tolerance, and Syke's 5 cm
-          clear-ice minimum for one person; "high risk" uses k = 10 (CRREL, via the NRC review) and the 4 cm that
+          clear-ice minimum for one person; "high risk" uses k = 7, the top of the 3.5–7 range in recent guidelines (NRC review), and the 4 cm that
           <a href="https://skridskoklubben.se/ut-och-%C3%A5k/olika-isar-1448428" target="_blank" rel="noopener">Storsjöns Långfärdsskridskoklubb</a> gives for a skater on prime clear ice.
-          My own choices: river k and white-ice minimums at the higher risk levels are scaled from the cautious ones, "not sure" counts as white ice,
-          and only 85% of the measured thickness is used because the sound reading ran up to 16% high on the sample clips.</p>
+          My own choices: river k and white-ice minimums at the higher risk levels are scaled from the cautious ones, and "not sure" counts as white ice.</p>
       </details>
     </section>
 
@@ -111,27 +107,48 @@
     </section>
 
     <section>
-      <h2>Strikes</h2>
+      <div class="heading-row">
+        <h2>Strikes</h2>
+        <span class="pop-wrap">
+          <button id="strikeHelp" class="icon-btn help" type="button" aria-label="How strikes are used" aria-expanded="false" aria-controls="strikePopover">?</button>
+          <div id="strikePopover" class="popover" role="tooltip" hidden>
+            <p>Each strike gets its own spectrum. The reading adds up the spectra of the strikes from the last
+              <span class="win-sec">4</span> seconds and takes the tone they share. Older strikes are greyed out and no longer count, which is
+              why "Strikes used" can be lower than the number listed.</p>
+            <p><b>Bold</b> strikes agree: their own tone is within 8% of the reading. The reading is steady once at least
+              3 strikes are used, at least 40% of them agree, and the shared tone stands out clearly.</p>
+            <p>Sounds that were too quiet, too short or had no clear tone are not listed; they are only counted below the list.</p>
+          </div>
+        </span>
+      </div>
       <ol id="events" class="events"></ol>
       <p id="ignored" class="small"></p>
     </section>
 
-    <details>
+    <details class="settings">
       <summary>Settings</summary>
+      <h3>You</h3>
+      <label>Your weight with gear, kg <input id="loadWeight" type="number" min="20" max="300" step="5"></label>
+      <label>How much risk do you accept? <select id="loadRisk"></select></label>
+      <h3>Measuring</h3>
       <label>Sensitivity <select id="sensitivity">
         <option value="-35">Low: only loud strikes</option>
         <option value="-45">Normal</option>
         <option value="-55">High: quiet strikes, more false ones</option>
       </select></label>
-      <label>Calibration <select id="calibration"></select></label>
-      <label>Strike threshold, dB above background <input id="onsetDb" type="number" min="3" max="40" step="1"></label>
-      <label>Minimum strike SNR, dB <input id="minSnrDb" type="number" min="3" max="60" step="1"></label>
-      <label>Reading window, seconds <input id="windowSec" type="number" min="1" max="30" step="1"></label>
-      <label>Lowest tone, Hz <input id="fMin" type="number" min="40" max="1000" step="10"></label>
-      <label>Highest tone, Hz <input id="fMax" type="number" min="500" max="8000" step="100"></label>
+      <label>Combine strikes from the last … seconds <input id="windowSec" type="number" min="1" max="30" step="1"></label>
+      <label>Thickness formula <select id="calibration"></select></label>
       <p class="small" id="calSource"></p>
-      <p><button id="saveRecording" type="button">Save last 30 s of audio</button> <span id="saveInfo" class="small"></span></p>
-      <p class="small">Saves exactly what the app heard, as a WAV file. Useful for sending recordings of real strikes, or of false ones, to tune detection.</p>
+      <details>
+        <summary>Advanced audio</summary>
+        <label>Strike threshold, dB above background <input id="onsetDb" type="number" min="3" max="40" step="1"></label>
+        <label>Minimum strike SNR, dB <input id="minSnrDb" type="number" min="3" max="60" step="1"></label>
+        <label>Lowest tone, Hz <input id="fMin" type="number" min="40" max="1000" step="10"></label>
+        <label>Highest tone, Hz <input id="fMax" type="number" min="500" max="8000" step="100"></label>
+        <p><button id="saveRecording" type="button">Save last 30 s of audio</button> <span id="saveInfo" class="small"></span></p>
+        <p class="small">Saves exactly what the app heard, as a WAV file, for tuning detection with real recordings.</p>
+      </details>
+      <p class="small">Settings are saved on this device.</p>
     </details>
 
     <p class="small">Not a safety device. The thickness model has not been checked against drilled measurements.</p>

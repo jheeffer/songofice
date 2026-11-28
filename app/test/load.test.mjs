@@ -5,10 +5,11 @@ import { assessLoad, loadWarnings, LOAD_DEFAULTS } from "../js/load.js";
 const s = (o) => ({ ...LOAD_DEFAULTS, ...o });
 
 test("k*h^2 with the lake value and clear ice", () => {
-  // 200 mm read -> 17 cm used -> 4 * 17^2 = 1156 kg
+  // 200 mm -> 4 * 20^2 = 1600 kg
   const r = assessLoad(200, s({ ice: "clear" }));
   assert.equal(r.k, 4);
-  assert.ok(Math.abs(r.capacityKg - 1156) < 1e-6);
+  assert.ok(Math.abs(r.capacityKg - 1600) < 1e-6);
+  assert.ok(r.holds);
   assert.equal(r.status, "meets-guidance");
 });
 
@@ -20,7 +21,7 @@ test("defaults are conservative: unknown ice counts as white ice", () => {
 });
 
 test("below the 10 cm clear-ice minimum is flagged even when capacity is enough", () => {
-  const r = assessLoad(100, s({ ice: "clear" })); // 8.5 cm used -> 289 kg > 100 kg
+  const r = assessLoad(90, s({ ice: "clear" })); // 9 cm -> 324 kg > 100 kg
   assert.ok(r.capacityKg > r.loadKg);
   assert.equal(r.status, "below-minimum");
 });
@@ -34,9 +35,9 @@ test("river raises the bar", () => {
 });
 
 test("load is the weight entered", () => {
-  // 190 mm read -> 16.15 cm used -> 4 * 16.15^2 = 1043 kg
-  assert.equal(assessLoad(190, s({ ice: "clear", weightKg: 1100 })).status, "over-capacity");
-  assert.equal(assessLoad(190, s({ ice: "clear", weightKg: 1000 })).status, "meets-guidance");
+  // 160 mm -> 4 * 16^2 = 1024 kg
+  assert.equal(assessLoad(160, s({ ice: "clear", weightKg: 1100 })).status, "over-capacity");
+  assert.equal(assessLoad(160, s({ ice: "clear", weightKg: 1000 })).status, "meets-guidance");
 });
 
 test("warnings only list what applies", () => {
@@ -47,16 +48,15 @@ test("warnings only list what applies", () => {
   assert.ok(loadWarnings(s({ ice: "clear" }), { confidence: 0.2 }).some((t) => t.includes("low confidence")));
 });
 
-test("risk levels: k 4 / 6 / 10 on lakes and lower minimums", () => {
+test("risk levels: k 4 / 6 / 7 on lakes and lower minimums", () => {
   const at = (risk) => assessLoad(200, s({ ice: "clear", risk }));
-  assert.deepEqual([at("cautious").k, at("accepted").k, at("high").k], [4, 6, 10]);
+  assert.deepEqual([at("cautious").k, at("accepted").k, at("high").k], [4, 6, 7]);
   assert.deepEqual([at("cautious").minCm, at("accepted").minCm, at("high").minCm], [10, 5, 4]);
 });
 
 test("70 kg skater on 3.5 cm clear ice is flagged at every risk level", () => {
-  // 3.5 cm true -> about 41 mm read if the reading is ~16% high; still flagged
   for (const risk of ["cautious", "accepted", "high"])
-    assert.notEqual(assessLoad(41, s({ ice: "clear", risk, weightKg: 70 })).status, "meets-guidance", risk);
+    assert.notEqual(assessLoad(35, s({ ice: "clear", risk, weightKg: 70 })).status, "meets-guidance", risk);
 });
 
 test("default risk level is cautious", () => {
