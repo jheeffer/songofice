@@ -187,11 +187,17 @@ function render(reading) {
 let lastReading = null;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+// Size the backing store to CSS size × devicePixelRatio and draw in CSS pixels.
+// The CSS height comes from the markup's height attribute, read once: setting c.height
+// rewrites that attribute, so reading it again would return the scaled value and the
+// drawing would land off-canvas on any screen with devicePixelRatio > 1 (phones).
 function fitCanvas(c) {
-  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.getAttribute("height");
-  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { g, w, h: +h };
+  if (!c.dataset.cssHeight) { c.dataset.cssHeight = c.getAttribute("height"); c.style.height = `${c.dataset.cssHeight}px`; }
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = +c.dataset.cssHeight;
+  const bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+  if (c.width !== bw || c.height !== bh) { c.width = bw; c.height = bh; }
+  const g = c.getContext("2d"); g.setTransform(bw / w || dpr, 0, 0, bh / h || dpr, 0, 0);
+  return { g, w, h };
 }
 
 function drawLevel() {
