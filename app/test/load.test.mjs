@@ -40,3 +40,19 @@ test("river, group close together and staying put all raise the bar", () => {
   // the same group spread out is assessed per person
   assert.equal(assessLoad(190, s({ ice: "clear", group: "spread", people: 12, weightKg: 90 })).status, "meets-guidance");
 });
+
+test("risk levels: k 4 / 6 / 10 on lakes and lower minimums", () => {
+  const at = (risk) => assessLoad(200, s({ ice: "clear", risk }));
+  assert.deepEqual([at("cautious").k, at("accepted").k, at("high").k], [4, 6, 10]);
+  assert.deepEqual([at("cautious").minCm, at("accepted").minCm, at("high").minCm], [10, 5, 4]);
+});
+
+test("70 kg skater on 3.5 cm clear ice is flagged at every risk level", () => {
+  // 3.5 cm true -> about 41 mm read if the reading is ~16% high; still flagged
+  for (const risk of ["cautious", "accepted", "high"])
+    assert.notEqual(assessLoad(41, s({ ice: "clear", risk, weightKg: 70 })).status, "meets-guidance", risk);
+});
+
+test("default risk level is cautious", () => {
+  assert.equal(LOAD_DEFAULTS.risk, "cautious");
+});

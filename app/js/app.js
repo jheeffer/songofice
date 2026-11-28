@@ -2,7 +2,7 @@ import { IceSession, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyzer.js";
 import { CALIBRATIONS, DEFAULT_CALIBRATION } from "./calibration.js";
 import { MicSource, FileSource } from "./sources.js";
 import { fft, hann } from "./dsp.js";
-import { assessLoad, ICE_TYPES, WATERS, GROUPS, LOAD_DEFAULTS, MEASUREMENT_FACTOR } from "./load.js";
+import { assessLoad, ICE_TYPES, WATERS, GROUPS, RISKS, LOAD_DEFAULTS, MEASUREMENT_FACTOR } from "./load.js";
 
 const $ = (id) => document.getElementById(id);
 const SETTINGS_KEY = "songofice.settings.v2"; // v2: default calibration changed to the prototype's
@@ -36,7 +36,7 @@ function initSettings() {
 const LOAD_KEY = "songofice.load.v1";
 const load = { ...LOAD_DEFAULTS };
 try { Object.assign(load, JSON.parse(localStorage.getItem(LOAD_KEY) || "{}")); } catch {}
-const loadFields = { loadIce: ["ice", ICE_TYPES], loadWater: ["water", WATERS], loadGroup: ["group", GROUPS],
+const loadFields = { loadRisk: ["risk", RISKS], loadIce: ["ice", ICE_TYPES], loadWater: ["water", WATERS], loadGroup: ["group", GROUPS],
   loadPeople: ["people"], loadWeight: ["weightKg"], loadStationary: ["stationary"] };
 
 function initLoad() {
@@ -57,9 +57,11 @@ const LOAD_STATUS = {
   "over-capacity": ["Load is more than the estimate", "bad"],
   "meets-guidance": ["Meets the guidance. Still check the ice yourself.", "ok"],
 };
+const RISKY_OK = "Within the risk you chose. Not within cautious guidance.";
 
 function renderLoad(reading) {
   $("peopleRow").hidden = load.group === "alone";
+  $("riskWarning").hidden = (load.risk ?? "cautious") === "cautious";
   const pill = $("loadStatus"), set = (id, v) => ($(id).textContent = v);
   if (!reading?.steady) {
     pill.textContent = "Needs a steady reading first"; pill.className = "pill";
@@ -67,7 +69,8 @@ function renderLoad(reading) {
     return;
   }
   const r = assessLoad(reading.thicknessMm, load);
-  const [text, cls] = LOAD_STATUS[r.status] ?? [`No estimate: ${r.reasons.join(", ")}`, "bad"];
+  let [text, cls] = LOAD_STATUS[r.status] ?? [`No estimate: ${r.reasons.join(", ")}`, "bad"];
+  if (r.status === "meets-guidance" && load.risk !== "cautious") [text, cls] = [RISKY_OK, ""];
   pill.textContent = text; pill.className = `pill ${cls}`;
   set("loadUsed", r.usedCm ? `${r.usedCm.toFixed(1)} cm (${Math.round(MEASUREMENT_FACTOR * 100)}% of reading)` : "--");
   set("loadCapacity", r.capacityKg ? `${Math.round(r.capacityKg / 10) * 10} kg (k = ${r.k})` : "--");

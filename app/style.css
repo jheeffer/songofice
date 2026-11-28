@@ -63,3 +63,5 @@ details input { width: 6rem; }
 .load-facts dd { margin: 0; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .load-form, .load-facts { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 360px) { .load-form { grid-template-columns: 1fr; } }
+.load-form .wide { grid-column: 1 / -1; }
+.risk-warning { margin: 0; font-size: .85rem; color: var(--bad); }

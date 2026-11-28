@@ -88,13 +88,14 @@ same `IceSession` a file uses, so mic and file readings are directly comparable.
 
 | Setting | Effect | Source |
 | --- | --- | --- |
-| Lake / river | k = 4 / 3.5; minimum 10 / 11.5 cm | Trans Mountain Ice Assessment & Safety Guideline (2025) p. 6, 8; k = 4 for a skater also in Iskunskap |
+| Risk: cautious (default) / accepting some risk / high risk | lake k = 4 / 6 / 10; clear-ice minimum 10 / 5 / 4 cm; white-ice minimum 20 / 7 / 6 cm; group minimum 15 / – / – | Cautious: as below. k = 6: Trans Mountain "3.5 to 6 depending on overall risk tolerance". k = 10: CRREL via NRC review; the Storsjöns Långfärdsskridskoklubb example (3 cm bears 90 kg) also works out to 10. 5 cm: Syke. 4 cm: Storsjön. White-ice and river values at higher risk: my interpretation (scaled from cautious) |
+| Lake / river | k = 4 / 3.5; minimum 10 / 11.5 cm (cautious) | Trans Mountain Ice Assessment & Safety Guideline (2025) p. 6, 8; k = 4 for a skater also in Iskunskap |
 | Clear ice / white ice / not sure / spring ice | strength × 1 / 0.5 / 0.5 / no estimate; minimum 10 / 20 / 20 cm | Half strength: Syke (vesi.fi), NRC review (Barrette 2015). 10 and 20 cm: Swedish Lifesaving Society as quoted by Sportlabbet (secondhand). Spring ice: Syke |
 | Just me / group spread out / group close together | minimum 15 cm for groups; close group = combined weight | 15 cm: Sportlabbet/SLS. Combined weight: my interpretation |
 | Staying put over 2 hours | minimum 15 cm | Trans Mountain p. 8 |
 | (always) | only 85% of the sound reading is used | My guess: the default calibration read up to 16% high on the sample clips |
 
-The status is "too thin" if below the strictest applicable minimum, "load is more than the estimate" if k·h² is below the load, otherwise "meets the guidance". It never says "safe". Sources disagree a lot on minimums (Syke says 5 cm clear ice for one person walking; the Swedish Lifesaving Society 10 cm); the defaults take the stricter value. Note that the minimums usually decide the outcome for one person, not k·h².
+The status is "too thin" if below the strictest applicable minimum, "load is more than the estimate" if k·h² is below the load, otherwise "meets the guidance". It never says "safe"; at the higher risk levels a pass reads "within the risk you chose", not "meets the guidance". Sources disagree a lot on minimums (Syke says 5 cm clear ice for one person walking; the Swedish Lifesaving Society 10 cm); the defaults take the stricter value. Note that the minimums usually decide the outcome for one person, not k·h².
 
 ## Results on the bundled samples
 
