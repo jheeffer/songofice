@@ -45,34 +45,27 @@ export const WATERS = {
   river: { label: "River or current" },
 };
 
-export const GROUPS = {
-  alone:  { label: "Just me", group: false, together: false },
-  spread: { label: "Group, spread out", group: true, together: false },
-  close:  { label: "Group, close together", group: true, together: true,
-            note: "INTERPRETATION: everyone's weight counted at one spot" },
-};
-
 // How much risk the skater accepts. Sets k and the minimum thicknesses (cm).
 export const RISKS = {
   cautious: {
     label: "Cautious (recommended)",
     kLake: 4, kRiver: 3.5,             // [TM] lakes 4, rivers 3.5; [ISK] k = 4
     minClear: 10, minWhite: 20,        // [SLS]
-    minGroup: 15, minRiver: 11.5,      // [SLS] groups; [TM] rivers
+    minRiver: 11.5,                    // [TM] rivers
   },
   accepted: {
     label: "Accepting some risk",
     kLake: 6, kRiver: 5.25,            // [TMR] top of 3.5-6; river: INTERPRETATION, same 3.5/4 ratio as [TM]
     minClear: 5,                       // [SYKE] 5 cm clear ice for one person walking alone
     minWhite: 7,                       // INTERPRETATION: half strength under P ~ h^2 -> x1.41 thickness
-    minGroup: 0, minRiver: 5,          // INTERPRETATION: no sourced extra minimum at this level
+    minRiver: 5,                       // INTERPRETATION: same as clear ice at this level
   },
   high: {
     label: "High risk (experienced, with safety gear)",
     kLake: 10, kRiver: 8.75,           // [CRREL] A = 10; [STL] example is k = 10; river: INTERPRETATION
     minClear: 4,                       // [STL] 4 cm prime clear ice for a skater
     minWhite: 6,                       // INTERPRETATION: x1.41
-    minGroup: 0, minRiver: 4,          // INTERPRETATION
+    minRiver: 4,                       // INTERPRETATION
   },
 };
 
@@ -82,7 +75,7 @@ export const STATIONARY_MIN_CM = 15; // [TM] staying in one area more than 2 hou
 // sample clips with the default calibration, so only 85% of the reading is used.
 export const MEASUREMENT_FACTOR = 0.85;
 
-export const LOAD_DEFAULTS = { risk: "cautious", ice: "unknown", water: "lake", group: "alone", weightKg: 100, people: 1, stationary: false };
+export const LOAD_DEFAULTS = { risk: "cautious", ice: "unknown", water: "lake", weightKg: 100, stationary: false };
 
 /**
  * @param {number} measuredMm  acoustic thickness reading
@@ -92,12 +85,10 @@ export const LOAD_DEFAULTS = { risk: "cautious", ice: "unknown", water: "lake", 
  */
 export function assessLoad(measuredMm, s = LOAD_DEFAULTS) {
   const ice = ICE_TYPES[s.ice] ?? ICE_TYPES.unknown;
-  const group = GROUPS[s.group] ?? GROUPS.alone;
   const risk = RISKS[s.risk] ?? RISKS.cautious;
   const river = s.water === "river";
-  const people = group === GROUPS.alone ? 1 : Math.max(1, Math.round(+s.people || 1));
   const weight = Math.max(1, +s.weightKg || LOAD_DEFAULTS.weightKg);
-  const loadKg = group.together ? weight * people : weight;
+  const loadKg = weight;
   const reasons = [];
 
   if (!(measuredMm > 0)) return { status: "no-estimate", reasons: ["no thickness reading"], loadKg };
@@ -108,10 +99,27 @@ export function assessLoad(measuredMm, s = LOAD_DEFAULTS) {
   const k = (river ? risk.kRiver : risk.kLake) * ice.strength;
   const capacityKg = k * usedCm * usedCm;
   const minCm = Math.max(ice.white ? risk.minWhite : risk.minClear, river ? risk.minRiver : 0,
-    group.group ? risk.minGroup : 0, s.stationary ? STATIONARY_MIN_CM : 0);
+    s.stationary ? STATIONARY_MIN_CM : 0);
 
   let status = "meets-guidance";
   if (usedCm < minCm) { status = "below-minimum"; reasons.push(`guidance minimum for this situation is ${minCm} cm`); }
   if (capacityKg < loadKg) { status = status === "below-minimum" ? status : "over-capacity"; reasons.push(`load ${Math.round(loadKg)} kg exceeds estimate`); }
   return { status, capacityKg, loadKg, usedCm, k, minCm, reasons };
+}
+
+/** Warnings that apply to these settings and this reading, most important first. */
+export function loadWarnings(s = LOAD_DEFAULTS, reading = null) {
+  const w = [];
+  if (s.ice === "spring") w.push("Spring ice can give way even when it is 20–30 cm thick, so no estimate is given.");
+  if (s.risk && s.risk !== "cautious")
+    w.push("Higher risk levels use the thinnest ice and highest k any source allows. People do skate on such ice, and some go through. " +
+      "Only with ice claws, a throw rope, company and the skill to self-rescue.");
+  if (reading && reading.confidence < 0.5) w.push("The thickness reading has low confidence. Strike a few more times.");
+  if (s.ice === "unknown") w.push("Ice type not known, so it is counted as white ice at half strength.");
+  if (s.ice === "white") w.push("White or grey ice holds about half as much as clear ice.");
+  if (s.water === "river") w.push("Current can thin ice from below where you cannot see it.");
+  if (s.stationary) w.push("Staying in one spot for over 2 hours needs at least 15 cm.");
+  w.push("This is an estimate on top of an estimate: the thickness comes from sound, not a drilled hole, and the load rule is simplified. " +
+    "Check the ice with an ice pick or drill, never go out alone, and carry ice claws and a throw rope.");
+  return w;
 }

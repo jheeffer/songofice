@@ -89,3 +89,16 @@ test("labelled sample clips read within 10% of their label (fitted calibration)"
     assert.ok(Math.abs(reading.thicknessMm / mm - 1) < 0.1, `${mm}.wav read as ${reading.thicknessMm.toFixed(1)} mm`);
   }
 });
+
+test("quiet room with fan noise and small clicks: no steady reading, nearly all ignored", () => {
+  const r = rng(11), n = SR * 30, x = new Float32Array(n);
+  let b = 0;
+  for (let i = 0; i < n; i++) { b = 0.995 * b + 0.02 * r(); x[i] = 0.0003 * r() + 0.0004 * b * (1 + 0.5 * Math.sin(2 * Math.PI * 0.3 * i / SR)); }
+  for (let k = 0; k < 25; k++) { // clicks and taps, -55..-40 dB re full-scale amplitude x3
+    const t0 = Math.floor((0.5 + k * 1.15 + 0.3 * Math.abs(r())) * SR), a = Math.pow(10, (-55 + 15 * Math.abs(r())) / 20) * 3, f = 300 + 2000 * Math.abs(r());
+    for (let i = 0; i < 4000 && t0 + i < n; i++) x[t0 + i] += a * Math.exp(-i / 600) * (0.6 * r() + 0.4 * Math.sin(2 * Math.PI * f * i / SR));
+  }
+  const { events, reading } = analyze(x, {}, {}, 0);
+  assert.ok(events.filter((e) => e.accepted).length <= 5, `${events.filter((e) => e.accepted).length} accepted`);
+  assert.ok(!reading?.steady);
+});

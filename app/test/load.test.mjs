@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assessLoad, LOAD_DEFAULTS } from "../js/load.js";
+import { assessLoad, loadWarnings, LOAD_DEFAULTS } from "../js/load.js";
 
 const s = (o) => ({ ...LOAD_DEFAULTS, ...o });
 
@@ -29,16 +29,23 @@ test("spring ice never gets an estimate", () => {
   assert.equal(assessLoad(400, s({ ice: "spring" })).status, "no-estimate");
 });
 
-test("river, group close together and staying put all raise the bar", () => {
+test("river and staying put raise the bar", () => {
   assert.equal(assessLoad(130, s({ ice: "clear", water: "river" })).minCm, 11.5);
-  assert.equal(assessLoad(130, s({ ice: "clear", group: "spread", people: 5 })).minCm, 15);
   assert.equal(assessLoad(130, s({ ice: "clear", stationary: true })).minCm, 15);
-  // 190 mm read -> 16.15 cm used -> 4 * 16.15^2 = 1043 kg; 12 people of 90 kg together = 1080 kg
-  const close = assessLoad(190, s({ ice: "clear", group: "close", people: 12, weightKg: 90 }));
-  assert.equal(close.loadKg, 1080);
-  assert.equal(close.status, "over-capacity");
-  // the same group spread out is assessed per person
-  assert.equal(assessLoad(190, s({ ice: "clear", group: "spread", people: 12, weightKg: 90 })).status, "meets-guidance");
+});
+
+test("load is the weight entered", () => {
+  // 190 mm read -> 16.15 cm used -> 4 * 16.15^2 = 1043 kg
+  assert.equal(assessLoad(190, s({ ice: "clear", weightKg: 1100 })).status, "over-capacity");
+  assert.equal(assessLoad(190, s({ ice: "clear", weightKg: 1000 })).status, "meets-guidance");
+});
+
+test("warnings only list what applies", () => {
+  const base = loadWarnings(s({ ice: "clear" }), { confidence: 0.9 });
+  assert.equal(base.length, 1); // the general disclaimer
+  assert.ok(loadWarnings(s({ ice: "clear", risk: "high" })).length > 1);
+  assert.ok(loadWarnings(s({ ice: "unknown" })).some((t) => t.includes("half strength")));
+  assert.ok(loadWarnings(s({ ice: "clear" }), { confidence: 0.2 }).some((t) => t.includes("low confidence")));
 });
 
 test("risk levels: k 4 / 6 / 10 on lakes and lower minimums", () => {

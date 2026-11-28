@@ -22,8 +22,10 @@ export const DEFAULTS = {
   fMax: 3000,          // Hz. ~13 mm. Clicks and impact noise above this won too often at 5 kHz.
   highPassHz: 60,
   onsetDb: 12,         // GUESS: hop RMS must jump this far above the background to start an event.
-  floorWindowSec: 0.5, // background = quietest hop in this window. Short, so continuous
-                       // "singing" lakes still yield onsets on each new impact.
+  floorWindowSec: 1.0, // background = a low percentile of hop levels in this window. Short,
+  floorPercentile: 0.2,// so continuous "singing" lakes still yield onsets on each new impact;
+                       // a percentile, not the minimum, so one quiet hop doesn't make every
+                       // small sound look like a big jump.
   releaseDb: 4,        // GUESS: event ends when RMS stays within this of the background...
   releaseHops: 6,      // ...for this many hops (~64 ms at 48 kHz),
   decayDb: 30,         // ...or has decayed this far below its peak,
@@ -32,6 +34,9 @@ export const DEFAULTS = {
   preRollSec: 0.01,
   absoluteFloorDbfs: -90,
   minSnrDb: 15,        // GUESS: event peak RMS vs background.
+  minPeakDbfs: -45,    // GUESS: a strike must reach this absolute level. Stops quiet-room
+                       // sounds (clicks, taps, breathing) from counting. Set by "Sensitivity".
+  minStrikeProminenceDb: 6, // GUESS: the strike's own spectrum must have some tonal peak.
   frame: 4096,
   nfft: 16384,
   calibration: CALIBRATIONS[DEFAULT_CALIBRATION],
@@ -89,8 +94,12 @@ export class IceAnalyzer {
     const level = Math.max(dbfs(Math.sqrt(s / x.length)), o.absoluteFloorDbfs);
     this.levelDb = level;
     this.time += hopSec;
-    // Local background: minimum hop level over the last floorWindowSec, *before* this hop.
-    const floor = this.history.length ? Math.min(...this.history) : level;
+    // Local background: low percentile of hop levels over the last floorWindowSec, *before* this hop.
+    let floor = level;
+    if (this.history.length) {
+      const sorted = [...this.history].sort((a, b) => a - b);
+      floor = sorted[Math.floor(o.floorPercentile * (sorted.length - 1))];
+    }
     this.floorDb = floor;
     this.history.push(level);
     const keep = Math.max(1, Math.round((o.floorWindowSec * this.sampleRate) / x.length));
@@ -144,6 +153,8 @@ export class IceAnalyzer {
     const reasons = [];
     if (duration < o.minEventSec) reasons.push("too short");
     if (snrDb < o.minSnrDb) reasons.push(`too quiet (SNR ${snrDb.toFixed(1)} dB < ${o.minSnrDb})`);
+    if (ev.maxDb < o.minPeakDbfs) reasons.push(`too quiet (${ev.maxDb.toFixed(0)} dBFS < ${o.minPeakDbfs})`);
+    if (peak.prominenceDb < o.minStrikeProminenceDb) reasons.push("no tone");
     return {
       time: ev.startTime, duration, snrDb,
       frequency: peak.frequency, prominenceDb: peak.prominenceDb,
