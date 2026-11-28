@@ -39,6 +39,21 @@
     </section>
     <div id="sourceInfo" class="small"></div>
 
+    <details id="youtube" class="youtube">
+      <summary>Listen to a YouTube video</summary>
+      <div class="yt-form">
+        <label class="wide">Video link <input id="ytUrl" type="url" inputmode="url" placeholder="https://youtu.be/… or https://www.youtube.com/watch?v=…" autocomplete="off"></label>
+        <label>From <input id="ytStart" type="text" inputmode="numeric" placeholder="0:00" autocomplete="off"></label>
+        <label>To <input id="ytEnd" type="text" inputmode="numeric" placeholder="end" autocomplete="off"></label>
+      </div>
+      <p><button id="ytGo" class="primary" type="button">Listen to video</button></p>
+      <div id="ytInfo" class="small" aria-live="polite"></div>
+      <div id="ytPlayer" class="yt-player"></div>
+      <p class="small">The video plays in YouTube's own player here, in real time, and the app listens to this tab's sound
+        (your browser will ask to share the tab: keep "Share tab audio" on). Times: 90, 1:30 or 1m30s.
+        Chrome and Edge on a computer only. Nothing is downloaded or saved.</p>
+    </details>
+
     <section class="load" aria-live="polite">
       <h2>Will it hold?</h2>
       <div class="load-form">

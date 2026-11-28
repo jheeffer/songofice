@@ -1,6 +1,7 @@
 import { IceSession, IceAnalyzer, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyzer.js";
 import { CALIBRATIONS, DEFAULT_CALIBRATION } from "./calibration.js";
 import { MicSource, FileSource } from "./sources.js";
+import { YouTubeSource, parseYouTubeUrl, parseTime, formatTime, rangeError, canCaptureTabAudio } from "./youtube.js";
 import { fft, hann } from "./dsp.js";
 import { assessLoad, loadWarnings, ICE_TYPES, WATERS, RISKS, LOAD_DEFAULTS, MEASUREMENT_FACTOR } from "./load.js";
 
@@ -104,24 +105,30 @@ function initWarnings() {
 let session = null, source = null, sampleRate = 48000;
 let events = [];
 const tail = new Float32Array(4096); // most recent raw samples, for the live spectrum
-let clip = null, clipPos = 0, clipFull = false; // last 30 s of raw audio, for "Save recording"
+let clip = null, clipPos = 0, clipFull = false, clipSkipped = false; // last 30 s of raw audio, for "Save recording"
 
 const sink = {
   begin(sr) {
     sampleRate = sr;
     // Each mic start re-learns the room: no strikes for the first 0.5 s of real background.
     if (session && source?.kind === "mic") session.analyzer = new IceAnalyzer(sr, { ...analyzerOptions(), warmupSec: 0.5 });
-    clip = new Float32Array(sr * 30); clipPos = 0; clipFull = false;
+    // YouTube audio is analysed live and not kept (YouTube's terms forbid storing copies).
+    clipSkipped = source?.kind === "youtube";
+    clip = clipSkipped ? null : new Float32Array(sr * 30); clipPos = 0; clipFull = false;
     if (!session || session.analyzer.sampleRate !== sr) newSession();
   },
   push(chunk) {
-    for (let i = 0; i < chunk.length; i++) { clip[clipPos++] = chunk[i]; if (clipPos === clip.length) { clipPos = 0; clipFull = true; } }
+    if (clip) for (let i = 0; i < chunk.length; i++) { clip[clipPos++] = chunk[i]; if (clipPos === clip.length) { clipPos = 0; clipFull = true; } }
     if (chunk.length >= tail.length) tail.set(chunk.subarray(chunk.length - tail.length));
     else { tail.copyWithin(0, chunk.length); tail.set(chunk, tail.length - chunk.length); }
     const { events: ev, reading } = session.push(chunk);
+    for (const e of ev) e.mediaTime = source?.mediaTime?.(e.time) ?? null;
     if (ev.length) { events.push(...ev); events = events.slice(-50); render(reading); }
   },
-  end() { const { events: ev, reading } = session.flush(); events.push(...ev); render(reading); },
+  end() {
+    const { events: ev, reading } = session.flush();
+    for (const e of ev) e.mediaTime = source?.mediaTime?.(e.time) ?? null;
+    events.push(...ev); render(reading); },
 };
 
 function newSession() {
@@ -154,7 +161,7 @@ function render(reading) {
     const li = document.createElement("li");
     const agrees = reading && e.accepted && Math.abs(e.frequency / reading.frequency - 1) <= tol;
     li.className = e.accepted ? (agrees ? "agree" : "") : "rejected";
-    li.innerHTML = `<span>${e.time.toFixed(1)} s</span><span>${Math.round(e.frequency)} Hz</span>` +
+    li.innerHTML = `<span>${e.mediaTime != null ? formatTime(e.mediaTime) : `${e.time.toFixed(1)} s`}</span><span>${Math.round(e.frequency)} Hz</span>` +
       `<span>${Math.round(e.thicknessMm)} mm</span><span>${e.accepted ? `SNR ${Math.round(e.snrDb)} dB` : e.reasons.join(", ")}</span>`;
     return li;
   }));
@@ -239,7 +246,8 @@ function frame() { drawLevel(); drawSpectrum(); requestAnimationFrame(frame); }
 
 // ---------- save the last 30 s as WAV (for tuning with real recordings) ----------
 function saveRecording() {
-  if (!clip || (!clipFull && clipPos === 0)) { $("saveInfo").textContent = "Nothing recorded yet. Press Listen first."; return; }
+  if (!clip || (!clipFull && clipPos === 0)) { $("saveInfo").textContent = clipSkipped
+    ? "Not available for YouTube audio, which is analysed live and not kept." : "Nothing recorded yet. Press Listen first."; return; }
   const pcm = clipFull ? new Float32Array([...clip.subarray(clipPos), ...clip.subarray(0, clipPos)]) : clip.subarray(0, clipPos);
   const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
   const str = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -276,7 +284,63 @@ async function toggleMic() {
 }
 
 function resetButton() { $("listen").textContent = "Listen"; $("listen").classList.remove("on"); }
-function stopSource() { source?.stop(); source = null; resetButton(); render(session?.reading ?? null); }
+function stopSource() {
+  source?.stop(); source = null; resetButton();
+  $("ytGo").textContent = "Listen to video"; $("ytGo").classList.remove("on");
+  render(session?.reading ?? null);
+}
+
+// ---------- YouTube ----------
+function ytFields() {
+  const parsed = parseYouTubeUrl($("ytUrl").value);
+  return { parsed, startSec: parseTime($("ytStart").value), endSec: parseTime($("ytEnd").value) };
+}
+
+async function toggleYouTube() {
+  if (source?.kind === "youtube") return stopSource();
+  const { parsed, startSec, endSec } = ytFields();
+  const info = (t) => ($("ytInfo").textContent = t);
+  if (!parsed) return info("Paste a YouTube link, for example https://youtu.be/VIDEO_ID?t=90");
+  const err = rangeError(startSec, endSec);
+  if (err) return info(err);
+  stopSource();
+  newSession();
+  const yt = new YouTubeSource();
+  source = yt;
+  $("ytGo").textContent = "Stop"; $("ytGo").classList.add("on");
+  info("Choose this tab in the browser's dialog and keep \"Share tab audio\" on.");
+  try {
+    await yt.start(sink, {
+      videoId: parsed.id, startSec, endSec, container: $("ytPlayer"), onStatus: info,
+      onEnd: (reason) => {
+        if (source === yt) { source = null; $("ytGo").textContent = "Listen to video"; $("ytGo").classList.remove("on"); }
+        const n = events.filter((e) => e.accepted).length;
+        info(`${reason} ${n} strike${n === 1 ? "" : "s"} heard.`);
+        render(session.reading);
+      },
+    });
+    $("sourceInfo").textContent = `YouTube video ${parsed.id}, tab audio at ${sampleRate} Hz` +
+      (startSec != null || endSec != null ? `, ${formatTime(startSec ?? 0)} to ${endSec != null ? formatTime(endSec) : "the end"}.` : ".");
+  } catch (e) {
+    if (source === yt) stopSource();
+    yt.destroy();
+    info(e.message);
+  }
+}
+
+function initYouTube() {
+  if (!canCaptureTabAudio()) {
+    $("ytGo").disabled = true;
+    $("ytInfo").textContent = "Needs Chrome or Edge on a computer: only they can capture a tab's audio. " +
+      "Elsewhere, use Analyse file with a recording you are allowed to download.";
+  }
+  // A ?t= in the link fills the start time, unless one was typed.
+  $("ytUrl").addEventListener("change", () => {
+    const p = parseYouTubeUrl($("ytUrl").value);
+    if (p?.startSec != null && Number.isFinite(p.startSec) && !$("ytStart").value) $("ytStart").value = formatTime(p.startSec).replace(/\.0$/, "");
+  });
+  $("ytGo").addEventListener("click", toggleYouTube);
+}
 
 async function analyseFile(file) {
   stopSource();
@@ -298,6 +362,7 @@ window.addEventListener("DOMContentLoaded", () => {
   initSettings();
   initLoad();
   initWarnings();
+  initYouTube();
   newSession();
   $("listen").addEventListener("click", toggleMic);
   $("saveRecording").addEventListener("click", saveRecording);
