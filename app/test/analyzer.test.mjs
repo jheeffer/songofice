@@ -1,0 +1,91 @@
+// node --test test/
+import test from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { IceSession } from "../js/analyzer.js";
+import { thicknessMm, frequencyFor, CALIBRATIONS } from "../js/calibration.js";
+import { analyze, decode, samplesDir, SR } from "./run-samples.mjs";
+
+// Deterministic noise so tests never flake.
+function rng(seed = 1) { return () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32) * 2 - 1; }
+
+/** Strikes: decaying tone + broadband click, on top of steady background noise. */
+function strikes({ f, count = 6, spacing = 0.6, noise = 0.003, tone = 0.3, tau = 0.12, seconds }) {
+  const n = Math.round((seconds ?? count * spacing + 1) * SR), x = new Float32Array(n), r = rng(7);
+  for (let i = 0; i < n; i++) x[i] = noise * r();
+  for (let s = 0; s < count; s++) {
+    const t0 = Math.round((0.5 + s * spacing) * SR);
+    for (let i = 0; i < SR * 0.5 && t0 + i < n; i++) {
+      const t = i / SR;
+      x[t0 + i] += tone * Math.exp(-t / tau) * Math.sin(2 * Math.PI * f * t) + (i < 200 ? 0.5 * r() : 0);
+    }
+  }
+  return x;
+}
+
+test("calibration round-trips", () => {
+  for (const t of [10, 50, 200]) assert.ok(Math.abs(thicknessMm(frequencyFor(t)) - t) < 1e-9);
+});
+
+test("repeated strikes give a steady reading at the tone frequency", () => {
+  for (const f of [150, 400, 1500]) {
+    const { reading } = analyze(strikes({ f }));
+    assert.ok(reading?.steady, `no steady reading at ${f} Hz: ${JSON.stringify(reading?.reasons)}`);
+    assert.ok(Math.abs(reading.frequency / f - 1) < 0.01, `${f} Hz read as ${reading.frequency}`);
+  }
+});
+
+test("tones below the old 170 Hz cap are measured (thick ice)", () => {
+  const { reading } = analyze(strikes({ f: 120 }));
+  assert.ok(reading?.steady);
+  assert.ok(reading.thicknessMm > 200, `got ${reading.thicknessMm}`); // old cap was ~200 mm
+});
+
+test("steady background noise produces no events (live mic, no padding)", () => {
+  const r = rng(3), x = new Float32Array(SR * 5);
+  for (let i = 0; i < x.length; i++) x[i] = 0.05 * r();
+  const { events, reading } = analyze(x, {}, {}, 0);
+  assert.equal(events.filter((e) => e.accepted).length, 0);
+  assert.equal(reading, null);
+});
+
+test("broadband knocks with no tone do not give a steady reading", () => {
+  const r = rng(5), x = new Float32Array(SR * 5);
+  for (let i = 0; i < x.length; i++) x[i] = 0.002 * r();
+  for (let s = 0; s < 7; s++) for (let i = 0; i < 2400; i++) x[Math.round((0.4 + s * 0.6) * SR) + i] += 0.4 * Math.exp(-i / 400) * r();
+  const { reading } = analyze(x);
+  assert.ok(!reading?.steady, `knocks read as ${reading?.thicknessMm} mm`);
+});
+
+test("one strike alone is not reported as steady", () => {
+  const { reading } = analyze(strikes({ f: 400, count: 1 }));
+  assert.ok(reading && !reading.steady);
+});
+
+test("chunk size does not change the result", () => {
+  const x = strikes({ f: 600 });
+  const run = (chunk) => {
+    const s = new IceSession(SR);
+    for (let i = 0; i < x.length; i += chunk) s.push(x.subarray(i, i + chunk));
+    return s.flush().reading.frequency;
+  };
+  assert.equal(run(128), run(4096));
+});
+
+let haveFfmpeg = true;
+try { execFileSync("ffmpeg", ["-version"]); } catch { haveFfmpeg = false; }
+
+// NOTE: circular. The default calibration was fitted on these same clips, so
+// this checks the detector finds the same peaks, not that thickness is right.
+test("default calibration is the prototype's 34300 / f", () => {
+  assert.equal(Math.round(thicknessMm(343)), 100);
+});
+
+test("labelled sample clips read within 10% of their label (fitted calibration)", { skip: !haveFfmpeg && "ffmpeg not installed" }, () => {
+  for (const mm of [22, 35, 45, 60, 80, 120]) {
+    const { reading } = analyze(decode(path.join(samplesDir, `${mm}.wav`)), { calibration: CALIBRATIONS["fit-samples"] });
+    assert.ok(reading?.steady, `${mm}.wav: ${JSON.stringify(reading?.reasons)}`);
+    assert.ok(Math.abs(reading.thicknessMm / mm - 1) < 0.1, `${mm}.wav read as ${reading.thicknessMm.toFixed(1)} mm`);
+  }
+});

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Song of Ice</title>
+  <meta name="description" content="Estimate ice thickness from the sound of a strike on the ice.">
+  <meta name="theme-color" content="#0e2a3b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Song of Ice</h1>
+    <span class="tag">experimental</span>
+  </header>
+
+  <main>
+    <section class="reading" aria-live="polite">
+      <div class="value"><span id="thickness">--</span><span class="unit">mm</span></div>
+      <div id="status" class="status">Press Listen, then strike the ice (a stone, a pole, a skate).</div>
+      <div class="meter" title="Confidence (heuristic)"><div id="confidence"></div></div>
+      <dl class="facts">
+        <div><dt>Tone</dt><dd id="frequency">--</dd></div>
+        <div><dt>Range</dt><dd id="range">--</dd></div>
+        <div><dt>Strikes</dt><dd id="strikes">0</dd></div>
+        <div><dt>Agree</dt><dd id="agreement">--</dd></div>
+      </dl>
+    </section>
+
+    <section class="controls">
+      <button id="listen" class="primary">Listen</button>
+      <label class="button" for="file">Analyse file</label>
+      <input id="file" type="file" accept="audio/*,video/*" hidden>
+      <button id="reset">Reset</button>
+    </section>
+    <div id="sourceInfo" class="small"></div>
+
+    <section>
+      <h2>Level</h2>
+      <canvas id="level" height="40"></canvas>
+      <p class="small">Bar: input level. Grey line: background. Tick: what a strike must reach.</p>
+    </section>
+
+    <section>
+      <h2>Spectrum</h2>
+      <canvas id="spectrum" height="160"></canvas>
+      <p class="small">Live input (thin) and the combined spectrum of recent strikes (filled). Marker: the reading.</p>
+    </section>
+
+    <section>
+      <h2>Strikes</h2>
+      <ol id="events" class="events"></ol>
+    </section>
+
+    <details>
+      <summary>Settings</summary>
+      <label>Calibration <select id="calibration"></select></label>
+      <label>Strike threshold, dB above background <input id="onsetDb" type="number" min="3" max="40" step="1"></label>
+      <label>Minimum strike SNR, dB <input id="minSnrDb" type="number" min="3" max="60" step="1"></label>
+      <label>Reading window, seconds <input id="windowSec" type="number" min="1" max="30" step="1"></label>
+      <label>Lowest tone, Hz <input id="fMin" type="number" min="40" max="1000" step="10"></label>
+      <label>Highest tone, Hz <input id="fMax" type="number" min="500" max="8000" step="100"></label>
+      <p class="small" id="calSource"></p>
+    </details>
+
+    <p class="warning">
+      Not a safety device. The thickness model is fitted to one recording and has not been checked
+      against drilled measurements. Never decide whether ice is safe from this reading.
+    </p>
+  </main>
+</body>
+</html>
