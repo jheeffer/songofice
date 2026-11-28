@@ -283,13 +283,13 @@ function saveRecording() {
 // ---------- source picker + one Listen button ----------
 // Live mic, a file, or a YouTube video. Each has its own options; Listen starts or stops the chosen one.
 const SOURCE_KEY = "songofice.source.v1";
-let chosen = "mic", pickedFile = null;
+let chosen = "mic";
 
 function setRunning(on) {
   $("listen").textContent = on ? "Stop" : LISTEN_LABEL[chosen];
   $("listen").classList.toggle("on", on);
 }
-const LISTEN_LABEL = { mic: "Listen", file: "Analyse file", youtube: "Listen to video" };
+const LISTEN_LABEL = { mic: "Listen", file: "Listen", youtube: "Listen to video" };
 
 function chooseSource(kind) {
   if (source && source.kind !== kind) stopSource();
@@ -297,20 +297,21 @@ function chooseSource(kind) {
   try { localStorage.setItem(SOURCE_KEY, kind); } catch {}
   for (const r of document.querySelectorAll('input[name="source"]')) r.checked = r.value === kind;
   for (const el of document.querySelectorAll("[data-source]")) el.hidden = el.dataset.source !== kind;
-  const blocked = kind === "youtube" ? tabAudioUnsupportedReason() : kind === "file" && !pickedFile ? "Choose a file first." : null;
-  $("listen").disabled = !!blocked && !(kind === "file"); // file: Listen opens the picker instead
+  const blocked = kind === "youtube" ? tabAudioUnsupportedReason() : null;
+  $("listen").disabled = !!blocked;
+  $("listen").hidden = kind === "file"; // choosing a file analyses it right away
   setRunning(!!source && source.kind === chosen);
 }
 
 function listen() {
   if (source && source.kind === chosen) return stopSource();
   if (chosen === "mic") return startMic();
-  if (chosen === "file") return pickedFile ? analyseFile(pickedFile) : $("file").click();
   if (chosen === "youtube") return startYouTube();
 }
 
 async function startMic() {
   stopSource();
+  newSession(); // each Listen starts a fresh reading
   const mic = new MicSource();
   try {
     source = mic; setRunning(true);
@@ -394,7 +395,7 @@ function initSources() {
   $("file").addEventListener("change", (e) => {
     const f = e.target.files[0];
     if (!f) return;
-    pickedFile = f; $("fileName").textContent = f.name; e.target.value = "";
+    $("fileName").textContent = f.name; e.target.value = "";
     chooseSource("file");
     analyseFile(f); // picking a file is the intent to analyse it
   });
@@ -417,7 +418,6 @@ window.addEventListener("DOMContentLoaded", () => {
   newSession();
   initSources();
   $("saveRecording").addEventListener("click", saveRecording);
-  $("reset").addEventListener("click", () => { session.aggregator.reset(); session.reading = null; events = []; render(null); });
   requestAnimationFrame(frame);
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 });
