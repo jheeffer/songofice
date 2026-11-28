@@ -133,7 +133,7 @@ Settings has "Save last 30 s of audio", which saves exactly what the app heard a
 
 ## YouTube input
 
-`js/youtube.js`, the "Listen to a YouTube video" panel. Paste a link, optionally a
+`js/youtube.js`, the "YouTube video" part of the "Analyse a recording" panel (which also holds file analysis). Paste a link, optionally a
 start and end time (`90`, `1:30`, `1m30s`; a `?t=` in the link fills the start).
 
 How it works: the video plays in YouTube's own embedded player (IFrame Player API)
@@ -142,12 +142,26 @@ inside the app, and the app captures this tab's sound with
 playing and its time is inside the range reaches the analyser. Strikes are listed
 at their time in the video. Playback is real time: a 2-minute range takes 2 minutes.
 
+**Firefox and Safari** can't share a tab's sound (Firefox: [bug 1541425](https://bugzilla.mozilla.org/show_bug.cgi?id=1541425),
+open since 2019, P3, "low priority for us at the moment"; no pref enables it as far as I found).
+There, "Hear the video through" offers audio inputs instead: the player plays as usual and the
+app records an input with `getUserMedia` (echo cancellation, noise suppression and auto gain
+requested off, since echo cancellation would remove exactly the page's own sound). Useful inputs:
+
+- a loopback input carrying what the computer plays: "Stereo Mix" on Windows (only with sound
+  cards whose driver offers it; disabled by default), [VB-CABLE](https://vb-audio.com/Cable/) (Windows, macOS) or
+  BlackHole (macOS). Close to tab capture in quality, but also hears other sounds the computer plays.
+- a microphone near the speakers: works with no setup, but speaker and mic colour the sound and
+  the room is heard too. How much that shifts readings is untested.
+
+Chrome and Edge get both choices; "This tab" is the default there.
+
 Why this route, and the options rejected:
 
 | Option | Verdict |
 | --- | --- |
 | Fetch the audio stream in the page | Not possible: YouTube's media servers send no CORS headers, and YouTube's terms allow content only through its player. |
-| Server or local `yt-dlp` step, then analyse the file | Fast and exact, any browser. But it downloads the content, which the YouTube Terms of Service forbid without permission, and a server would need hosting (and YouTube increasingly blocks datacenter IPs: my understanding, not verified). Still works by hand with "Analyse file" for videos you may download (your own, Creative Commons). |
+| Server or local `yt-dlp` step, then analyse the file | Fast and exact, any browser. But it downloads the content, which the YouTube Terms of Service forbid without permission, and a server would need hosting (and YouTube increasingly blocks datacenter IPs: my understanding, not verified). Still works by hand with "Analyse a recording" > "Choose file" for videos you may download (your own, Creative Commons). |
 | Embedded player + tab audio capture (chosen) | Static page, nothing downloaded or stored. Chrome/Edge desktop only, real time, the user must approve tab sharing. |
 
 Limits and open points:
@@ -173,7 +187,9 @@ Limits and open points:
   capture), the 120 mm clip read the same as file analysis (122-127 mm per strike);
   on the short 22 mm clip 2 of 4 strikes read differently (304 and 94 mm instead of 23-24 mm),
   so tab audio is not bit-identical to decoding a file. Cause not investigated.
-- `node test/browser-youtube.cjs clip.wav 4 7.5` runs that end-to-end test (headless
+- The input route was tested in headless Chromium with a fake input playing the clip (same readings as above).
+  **Not tested in Firefox itself** (no Firefox on the build machine).
+- `[CAPTURE=input:] node test/browser-youtube.cjs clip.wav 4 7.5` runs that end-to-end test (headless
   Chromium with `--headless=new`; the old headless shell has no `getDisplayMedia`).
 
 ## Next steps

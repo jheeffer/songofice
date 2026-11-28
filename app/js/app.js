@@ -326,10 +326,12 @@ async function toggleYouTube() {
   const yt = new YouTubeSource();
   source = yt;
   $("ytGo").textContent = "Stop"; $("ytGo").classList.add("on");
-  info("Choose this tab in the browser's dialog and keep \"Share tab audio\" on.");
+  const choice = $("ytCapture").value;
+  const capture = choice === "tab" ? "tab" : { deviceId: choice.replace(/^input:/, "") || null };
+  info(capture === "tab" ? "Choose \"This tab\" in the browser's dialog and keep \"Share tab audio\" on." : "Allow the audio input if the browser asks.");
   try {
     await yt.start(sink, {
-      videoId: parsed.id, startSec, endSec, container: $("ytPlayer"), onStatus: info,
+      videoId: parsed.id, startSec, endSec, capture, container: $("ytPlayer"), onStatus: info,
       onEnd: (reason) => {
         if (source === yt) { source = null; $("ytGo").textContent = "Listen to video"; $("ytGo").classList.remove("on"); }
         const n = events.filter((e) => e.accepted).length;
@@ -337,7 +339,9 @@ async function toggleYouTube() {
         render(session.reading);
       },
     });
-    $("sourceInfo").textContent = `YouTube video ${parsed.id}, ${yt.surface === "monitor" ? "system audio (everything your computer plays)" : "tab audio"} at ${sampleRate} Hz` +
+    if (capture !== "tab") fillCaptureChoices(); // labels become visible after the first grant (Firefox)
+    const heard = { monitor: "system audio (everything your computer plays)", input: `input "${yt.inputLabel || "default"}"` }[yt.surface] ?? "tab audio";
+    $("sourceInfo").textContent = `YouTube video ${parsed.id}, ${heard} at ${sampleRate} Hz` +
       (startSec != null || endSec != null ? `, ${formatTime(startSec ?? 0)} to ${endSec != null ? formatTime(endSec) : "the end"}.` : ".");
   } catch (e) {
     if (source === yt) stopSource();
@@ -346,12 +350,36 @@ async function toggleYouTube() {
   }
 }
 
+// How the app hears the video: the tab itself (Chromium) or an audio input (any browser).
+const CAPTURE_KEY = "songofice.ytCapture.v1";
+const CAPTURE_HELP = {
+  tab: "The browser asks to share this tab: pick \"This tab\" and keep \"Share tab audio\" on.",
+  input: "Firefox and Safari cannot share a tab's sound, so the app listens to an audio input instead. Best: a loopback input that carries " +
+    "what your computer plays: \"Stereo Mix\" on Windows (Sound settings > More sound settings > Recording; enable it if your sound card has it), " +
+    "VB-CABLE (free, Windows/macOS) or BlackHole (macOS). A microphone next to the speakers also works, less accurately, and hears the room too.",
+};
+
+async function fillCaptureChoices() {
+  const sel = $("ytCapture"), keep = sel.value || (() => { try { return localStorage.getItem(CAPTURE_KEY); } catch { return null; } })();
+  const opts = [];
+  if (!tabAudioUnsupportedReason()) opts.push(new Option("This tab (best, Chrome and Edge)", "tab"));
+  let inputs = [];
+  try { inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput"); } catch {}
+  const named = inputs.filter((d) => d.label && d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications");
+  if (named.length) for (const d of named) opts.push(new Option(`Input: ${d.label}${/stereo mix|cable|blackhole|loopback|what u hear/i.test(d.label) ? " (loopback)" : ""}`, `input:${d.deviceId}`));
+  else opts.push(new Option("An audio input (the browser lets you pick it)", "input:"));
+  sel.replaceChildren(...opts);
+  if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+  $("ytCaptureHelp").textContent = CAPTURE_HELP[sel.value === "tab" ? "tab" : "input"];
+}
+
 function initYouTube() {
-  const unsupported = tabAudioUnsupportedReason();
-  if (unsupported) {
-    $("ytGo").disabled = true;
-    $("ytInfo").textContent = unsupported + " Elsewhere, use Analyse file with a recording you are allowed to download.";
-  }
+  fillCaptureChoices();
+  $("ytCapture").addEventListener("change", () => {
+    try { localStorage.setItem(CAPTURE_KEY, $("ytCapture").value); } catch {}
+    $("ytCaptureHelp").textContent = CAPTURE_HELP[$("ytCapture").value === "tab" ? "tab" : "input"];
+  });
+  navigator.mediaDevices?.addEventListener?.("devicechange", fillCaptureChoices);
   // A ?t= in the link fills the start time, unless one was typed.
   $("ytUrl").addEventListener("change", () => {
     const p = parseYouTubeUrl($("ytUrl").value);

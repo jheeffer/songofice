@@ -11,6 +11,10 @@
 // and Safari return no audio track, and mobile browsers have no getDisplayMedia.
 // The browser asks the user to share the tab and to tick "Share tab audio".
 //
+// Other browsers (Firefox) instead hear the video through an audio input:
+// a loopback device that carries what the computer plays (Windows "Stereo Mix",
+// VB-CABLE, BlackHole on macOS) or, less accurately, a microphone near the speakers.
+//
 // The URL and time parsing below is pure and unit tested in Node.
 
 import { StreamSource, audioContext } from "./sources.js";
@@ -149,40 +153,17 @@ export class YouTubeSource extends StreamSource {
    * @param opts.videoId    11-char id
    * @param opts.startSec   null = from the start
    * @param opts.endSec     null = to the end
+   * @param opts.capture    "tab" (getDisplayMedia, Chromium) or { deviceId } for an audio input (null id = browser default)
    * @param opts.container  element the player is put in
    * @param opts.padSec     silence pushed before the first audio, so a strike right at the start is detected
    * @param opts.onStatus   (text) => void
    * @param opts.onEnd      (reason) => void, once, when the range or video ends, or the user stops sharing
    */
-  async start(sink, { videoId, startSec = null, endSec = null, container, padSec = 0.3, onStatus = () => {}, onEnd = () => {} }) {
+  async start(sink, { videoId, startSec = null, endSec = null, capture = "tab", container, padSec = 0.3, onStatus = () => {}, onEnd = () => {} }) {
     this.onEnd = onEnd;
     const ctxPromise = audioContext(); // resume() inside the gesture
-    let stream;
-    try {
-      // video is mandatory for getDisplayMedia; we drop it right after.
-      stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { displaySurface: "browser" },
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
-        preferCurrentTab: true, selfBrowserSurface: "include", surfaceSwitching: "exclude",
-        // If the user picks a whole screen anyway, let Chrome on Windows offer system audio as a fallback.
-        systemAudio: "include",
-      });
-    } catch (err) {
-      if (err.name === "NotAllowedError") throw new Error("Tab sharing was cancelled. The app needs it to hear the video.");
-      throw err;
-    }
-    const surface = stream.getVideoTracks()[0]?.getSettings().displaySurface;
-    stream.getVideoTracks().forEach((t) => { t.stop(); stream.removeTrack(t); });
-    const track = stream.getAudioTracks()[0];
-    if (!track) {
-      throw new Error({
-        browser: "No audio was shared: the \"Share tab audio\" switch in the browser's dialog was off. Start again with it on.",
-        window: "A window was shared, and browsers cannot share a window's sound. Start again and pick this tab (\"This tab\").",
-        monitor: "A screen was shared without sound. Start again and pick this tab, or tick \"Also share system audio\".",
-      }[surface] ?? "No audio was shared. Start again, pick this tab and keep \"Share tab audio\" on.");
-    }
-    this.surface = surface;
-    track.addEventListener("ended", () => this.#finish("You stopped sharing the tab."));
+    const stream = capture === "tab" ? await this.#tabStream() : await this.#inputStream(capture.deviceId);
+    stream.getAudioTracks()[0].addEventListener("ended", () => this.#finish(capture === "tab" ? "You stopped sharing the tab." : "The audio input stopped."));
     await ctxPromise;
 
     // Only audio from inside the range, while the player is actually playing, reaches the analyser.
@@ -239,6 +220,52 @@ export class YouTubeSource extends StreamSource {
       else onStatus(this.player.getPlayerState() === 1 ? `Listening at ${formatTime(t)}` +
         (endSec != null ? ` of ${formatTime(startSec ?? 0)}–${formatTime(endSec)}` : "") : "Paused. Press play in the video to continue.");
     }, 200);
+  }
+
+  async #tabStream() {
+    let stream;
+    try {
+      // video is mandatory for getDisplayMedia; we drop it right after.
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { displaySurface: "browser" },
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
+        preferCurrentTab: true, selfBrowserSurface: "include", surfaceSwitching: "exclude",
+        // If the user picks a whole screen anyway, let Chrome on Windows offer system audio as a fallback.
+        systemAudio: "include",
+      });
+    } catch (err) {
+      if (err.name === "NotAllowedError") throw new Error("Tab sharing was cancelled. The app needs it to hear the video.");
+      throw err;
+    }
+    const surface = stream.getVideoTracks()[0]?.getSettings().displaySurface;
+    stream.getVideoTracks().forEach((t) => { t.stop(); stream.removeTrack(t); });
+    const track = stream.getAudioTracks()[0];
+    if (!track) {
+      throw new Error({
+        browser: "No audio was shared: the \"Share tab audio\" switch in the browser's dialog was off. Start again with it on.",
+        window: "A window was shared, and browsers cannot share a window's sound. Start again and pick this tab (\"This tab\").",
+        monitor: "A screen was shared without sound. Start again and pick this tab, or tick \"Also share system audio\".",
+      }[surface] ?? "No audio was shared. Start again, pick this tab and keep \"Share tab audio\" on.");
+    }
+    this.surface = surface;
+    return stream;
+  }
+
+  async #inputStream(deviceId) {
+    // No browser processing: echo cancellation would remove exactly the sound the page is playing.
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1,
+      ...(deviceId ? { deviceId: { exact: deviceId } } : {}) };
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio, video: false });
+      const track = stream.getAudioTracks()[0];
+      this.inputLabel = track.label;
+      this.surface = "input";
+      return stream;
+    } catch (err) {
+      if (err.name === "NotAllowedError") throw new Error("Access to the audio input was refused.");
+      if (err.name === "OverconstrainedError" || err.name === "NotFoundError") throw new Error("That audio input is not available any more. Pick another.");
+      throw err;
+    }
   }
 
   #finish(reason) {
