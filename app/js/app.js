@@ -1,7 +1,7 @@
 import { IceSession, IceAnalyzer, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyzer.js";
 import { CALIBRATIONS, DEFAULT_CALIBRATION } from "./calibration.js";
 import { MicSource, FileSource } from "./sources.js";
-import { YouTubeSource, parseYouTubeUrl, parseTime, formatTime, rangeError, canCaptureTabAudio } from "./youtube.js";
+import { YouTubeSource, parseYouTubeUrl, parseTime, formatTime, rangeError, tabAudioUnsupportedReason } from "./youtube.js";
 import { fft, hann } from "./dsp.js";
 import { assessLoad, loadWarnings, ICE_TYPES, WATERS, RISKS, LOAD_DEFAULTS } from "./load.js";
 
@@ -337,7 +337,7 @@ async function toggleYouTube() {
         render(session.reading);
       },
     });
-    $("sourceInfo").textContent = `YouTube video ${parsed.id}, tab audio at ${sampleRate} Hz` +
+    $("sourceInfo").textContent = `YouTube video ${parsed.id}, ${yt.surface === "monitor" ? "system audio (everything your computer plays)" : "tab audio"} at ${sampleRate} Hz` +
       (startSec != null || endSec != null ? `, ${formatTime(startSec ?? 0)} to ${endSec != null ? formatTime(endSec) : "the end"}.` : ".");
   } catch (e) {
     if (source === yt) stopSource();
@@ -347,10 +347,10 @@ async function toggleYouTube() {
 }
 
 function initYouTube() {
-  if (!canCaptureTabAudio()) {
+  const unsupported = tabAudioUnsupportedReason();
+  if (unsupported) {
     $("ytGo").disabled = true;
-    $("ytInfo").textContent = "Needs Chrome or Edge on a computer: only they can capture a tab's audio. " +
-      "Elsewhere, use Analyse file with a recording you are allowed to download.";
+    $("ytInfo").textContent = unsupported + " Elsewhere, use Analyse file with a recording you are allowed to download.";
   }
   // A ?t= in the link fills the start time, unless one was typed.
   $("ytUrl").addEventListener("change", () => {

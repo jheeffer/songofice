@@ -99,10 +99,19 @@ export class MediaClock {
 
 // ---------- browser ----------
 
-/** True when this browser can at least try tab audio capture. */
-export function canCaptureTabAudio() {
-  return !!navigator.mediaDevices?.getDisplayMedia && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+/**
+ * Why this browser can't capture tab audio, or null when it can.
+ * Tab audio and the one-click "this tab" prompt (preferCurrentTab) are Chromium-only
+ * (Chrome, Edge, Opera, Brave) and desktop-only.
+ */
+export function tabAudioUnsupportedReason(nav = globalThis.navigator) {
+  const ua = nav?.userAgent ?? "";
+  if (!nav?.mediaDevices?.getDisplayMedia || /Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return "This browser cannot capture a tab's sound. Use Chrome or Edge on a computer.";
+  const chromium = nav.userAgentData?.brands?.some((b) => b.brand === "Chromium") ?? /Chrome\//.test(ua);
+  if (!chromium || /Firefox\//.test(ua)) return "Only Chrome or Edge can capture a tab's sound. Firefox and Safari share video only.";
+  return null;
 }
+export const canCaptureTabAudio = () => tabAudioUnsupportedReason() === null;
 
 let apiPromise = null;
 function loadIframeApi() {
@@ -155,7 +164,8 @@ export class YouTubeSource extends StreamSource {
         video: { displaySurface: "browser" },
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
         preferCurrentTab: true, selfBrowserSurface: "include", surfaceSwitching: "exclude",
-        systemAudio: "exclude", monitorTypeSurfaces: "exclude",
+        // If the user picks a whole screen anyway, let Chrome on Windows offer system audio as a fallback.
+        systemAudio: "include",
       });
     } catch (err) {
       if (err.name === "NotAllowedError") throw new Error("Tab sharing was cancelled. The app needs it to hear the video.");
@@ -165,10 +175,13 @@ export class YouTubeSource extends StreamSource {
     stream.getVideoTracks().forEach((t) => { t.stop(); stream.removeTrack(t); });
     const track = stream.getAudioTracks()[0];
     if (!track) {
-      throw new Error(surface && surface !== "browser"
-        ? "Share this tab (not a window or screen), with \"Share tab audio\" on."
-        : "No audio was shared. Start again and keep \"Share tab audio\" on.");
+      throw new Error({
+        browser: "No audio was shared: the \"Share tab audio\" switch in the browser's dialog was off. Start again with it on.",
+        window: "A window was shared, and browsers cannot share a window's sound. Start again and pick this tab (\"This tab\").",
+        monitor: "A screen was shared without sound. Start again and pick this tab, or tick \"Also share system audio\".",
+      }[surface] ?? "No audio was shared. Start again, pick this tab and keep \"Share tab audio\" on.");
     }
+    this.surface = surface;
     track.addEventListener("ended", () => this.#finish("You stopped sharing the tab."));
     await ctxPromise;
 

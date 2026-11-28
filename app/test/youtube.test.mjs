@@ -66,3 +66,15 @@ test("media clock maps analyser time to video time across a pause and a seek", (
   assert.equal(c.at(-0.3), 59.7); // inside the leading silence pad
   assert.equal(new MediaClock().at(1), null);
 });
+
+test("only desktop Chromium is offered tab audio", async () => {
+  const { tabAudioUnsupportedReason: why } = await import("../js/youtube.js");
+  const md = { getDisplayMedia() {} };
+  const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
+  assert.equal(why({ mediaDevices: md, userAgent: chrome, userAgentData: { brands: [{ brand: "Chromium" }, { brand: "Google Chrome" }] } }), null);
+  assert.equal(why({ mediaDevices: md, userAgent: chrome + " Edg/158.0.0.0" }), null);
+  assert.match(why({ mediaDevices: md, userAgent: "Mozilla/5.0 (Windows NT 10.0; rv:140.0) Gecko/20100101 Firefox/140.0" }), /Only Chrome or Edge/);
+  assert.match(why({ mediaDevices: md, userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15" }), /Only Chrome or Edge/);
+  assert.match(why({ mediaDevices: {}, userAgent: chrome }), /cannot capture/);
+  assert.match(why({ mediaDevices: md, userAgent: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/158.0 Mobile Safari/537.36" }), /cannot capture/);
+});
