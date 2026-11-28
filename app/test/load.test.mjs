@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { assessLoad, LOAD_DEFAULTS } from "../js/load.js";
+
+const s = (o) => ({ ...LOAD_DEFAULTS, ...o });
+
+test("k*h^2 with the lake value and clear ice", () => {
+  // 200 mm read -> 17 cm used -> 4 * 17^2 = 1156 kg
+  const r = assessLoad(200, s({ ice: "clear" }));
+  assert.equal(r.k, 4);
+  assert.ok(Math.abs(r.capacityKg - 1156) < 1e-6);
+  assert.equal(r.status, "meets-guidance");
+});
+
+test("defaults are conservative: unknown ice counts as white ice", () => {
+  const r = assessLoad(150, s({}));
+  assert.equal(r.k, 2);
+  assert.equal(r.minCm, 20);
+  assert.equal(r.status, "below-minimum");
+});
+
+test("below the 10 cm clear-ice minimum is flagged even when capacity is enough", () => {
+  const r = assessLoad(100, s({ ice: "clear" })); // 8.5 cm used -> 289 kg > 100 kg
+  assert.ok(r.capacityKg > r.loadKg);
+  assert.equal(r.status, "below-minimum");
+});
+
+test("spring ice never gets an estimate", () => {
+  assert.equal(assessLoad(400, s({ ice: "spring" })).status, "no-estimate");
+});
+
+test("river, group close together and staying put all raise the bar", () => {
+  assert.equal(assessLoad(130, s({ ice: "clear", water: "river" })).minCm, 11.5);
+  assert.equal(assessLoad(130, s({ ice: "clear", group: "spread", people: 5 })).minCm, 15);
+  assert.equal(assessLoad(130, s({ ice: "clear", stationary: true })).minCm, 15);
+  // 190 mm read -> 16.15 cm used -> 4 * 16.15^2 = 1043 kg; 12 people of 90 kg together = 1080 kg
+  const close = assessLoad(190, s({ ice: "clear", group: "close", people: 12, weightKg: 90 }));
+  assert.equal(close.loadKg, 1080);
+  assert.equal(close.status, "over-capacity");
+  // the same group spread out is assessed per person
+  assert.equal(assessLoad(190, s({ ice: "clear", group: "spread", people: 12, weightKg: 90 })).status, "meets-guidance");
+});

@@ -13,6 +13,7 @@
   --accent: #5cb8e2; --on-accent: #0b1820; --accent-2: #2b6d8c; --good: #5ccf93; --warn: #e6a84b; --bad: #f07f78;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text);
   font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 header { display: flex; align-items: baseline; gap: .6rem; padding: 1rem 16px .25rem; max-width: 720px; margin: 0 auto; }
@@ -49,3 +50,16 @@ details input, details select { font: inherit; max-width: 14rem; background: var
 details input { width: 6rem; }
 .warning { font-size: .85rem; color: var(--warn); border-left: 3px solid var(--warn); padding-left: .7rem; }
 @media (max-width: 420px) { .value { font-size: 3.5rem; } .facts { grid-template-columns: repeat(2, 1fr); } }
+.load-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+.load-form label { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; color: var(--muted); min-width: 0; }
+.load-form label.check { flex-direction: row; align-items: center; gap: .5rem; grid-column: 1 / -1; color: var(--text); }
+.load-form select, .load-form input[type=number] { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .4rem; width: 100%; }
+.load-result { margin-top: 12px; }
+.pill { display: inline-block; padding: .3rem .7rem; border-radius: 1rem; font-weight: 600; background: var(--line); color: var(--text); }
+.pill.bad { background: var(--bad); color: var(--on-accent); }
+.pill.ok { background: transparent; border: 2px solid var(--good); color: var(--good); }
+.load-facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: .7rem 0 0; }
+.load-facts dt { font-size: .75rem; color: var(--muted); }
+.load-facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .load-form, .load-facts { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 360px) { .load-form { grid-template-columns: 1fr; } }

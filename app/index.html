@@ -39,6 +39,46 @@
     </section>
     <div id="sourceInfo" class="small"></div>
 
+    <section class="load" aria-live="polite">
+      <h2>Will it hold?</h2>
+      <div class="load-form">
+        <label>Ice type <select id="loadIce"></select></label>
+        <label>Water <select id="loadWater"></select></label>
+        <label>Who is on the ice <select id="loadGroup"></select></label>
+        <label id="peopleRow">Number of people <input id="loadPeople" type="number" min="1" max="100" step="1"></label>
+        <label>Weight per person with gear, kg <input id="loadWeight" type="number" min="20" max="300" step="5"></label>
+        <label class="check"><input id="loadStationary" type="checkbox"> Staying in one spot for over 2 hours (e.g. ice fishing)</label>
+      </div>
+      <div id="loadResult" class="load-result">
+        <div id="loadStatus" class="pill">Needs a steady reading first</div>
+        <dl class="load-facts">
+          <div><dt>Thickness used</dt><dd id="loadUsed">--</dd></div>
+          <div><dt>Estimated capacity</dt><dd id="loadCapacity">--</dd></div>
+          <div><dt>Your load</dt><dd id="loadLoad">--</dd></div>
+          <div><dt>Guidance minimum</dt><dd id="loadMin">--</dd></div>
+        </dl>
+      </div>
+      <p class="warning">
+        This is an estimate on top of an estimate. The thickness comes from sound and has not been checked
+        against drilled holes, and the load rule is a simplified engineering formula. Cracks, slush, currents,
+        springs and thaw weaken ice in ways no formula sees. Always check the ice with an ice pick or drill,
+        never go out alone, and carry ice claws and a throw rope.
+      </p>
+      <details>
+        <summary>Where these numbers come from</summary>
+        <p class="small">Capacity = k × h² (kg, cm), Gold's formula. k is 4 on lakes and 3.5 on rivers
+          (<a href="https://docs.transmountain.com/Emergency-Response-Plans/Ice-Safety-Assessment-Guideline.pdf" target="_blank" rel="noopener">Trans Mountain ice guideline</a>;
+          k = 4 for a skater also in <a href="https://www.pimpelforum.se/icesafe/Iskunskap.html" target="_blank" rel="noopener">Iskunskap</a>),
+          halved for white ice (<a href="https://www.vesi.fi/sv/islaget/" target="_blank" rel="noopener">Syke</a>,
+          <a href="https://nrc-publications.canada.ca/eng/view/accepted/?id=a845257c-db83-49f6-aca2-23118232ee0e" target="_blank" rel="noopener">NRC review</a>).
+          Minimums: 10 cm clear ice, about 20 cm white ice, 15 cm for groups, as quoted from the Swedish Lifesaving Society
+          (<a href="https://sportlabbet.se/vintersport/issakerhet/" target="_blank" rel="noopener">Sportlabbet</a>);
+          11.5 cm on rivers and 15 cm when staying over 2 hours (Trans Mountain).
+          My own choices: "not sure" counts as white ice, a close group counts as one combined load,
+          and only 85% of the measured thickness is used because the sound reading ran up to 16% high on the sample clips.</p>
+      </details>
+    </section>
+
     <section>
       <h2>Level</h2>
       <canvas id="level" height="40"></canvas>

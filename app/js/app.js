@@ -2,6 +2,7 @@ import { IceSession, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyzer.js";
 import { CALIBRATIONS, DEFAULT_CALIBRATION } from "./calibration.js";
 import { MicSource, FileSource } from "./sources.js";
 import { fft, hann } from "./dsp.js";
+import { assessLoad, ICE_TYPES, WATERS, GROUPS, LOAD_DEFAULTS, MEASUREMENT_FACTOR } from "./load.js";
 
 const $ = (id) => document.getElementById(id);
 const SETTINGS_KEY = "songofice.settings.v2"; // v2: default calibration changed to the prototype's
@@ -29,6 +30,49 @@ function initSettings() {
     });
   }
   $("calSource").textContent = "Calibration source: " + CALIBRATIONS[settings.calibration].source;
+}
+
+// ---------- load settings ("Will it hold?") ----------
+const LOAD_KEY = "songofice.load.v1";
+const load = { ...LOAD_DEFAULTS };
+try { Object.assign(load, JSON.parse(localStorage.getItem(LOAD_KEY) || "{}")); } catch {}
+const loadFields = { loadIce: ["ice", ICE_TYPES], loadWater: ["water", WATERS], loadGroup: ["group", GROUPS],
+  loadPeople: ["people"], loadWeight: ["weightKg"], loadStationary: ["stationary"] };
+
+function initLoad() {
+  for (const [id, [key, options]] of Object.entries(loadFields)) {
+    const el = $(id);
+    if (options) for (const [value, o] of Object.entries(options)) el.add(new Option(o.label, value));
+    if (el.type === "checkbox") el.checked = !!load[key]; else el.value = load[key];
+    el.addEventListener("change", () => {
+      load[key] = el.type === "checkbox" ? el.checked : el.value;
+      try { localStorage.setItem(LOAD_KEY, JSON.stringify(load)); } catch {}
+      renderLoad(lastReading);
+    });
+  }
+}
+
+const LOAD_STATUS = {
+  "below-minimum": ["Too thin for this situation", "bad"],
+  "over-capacity": ["Load is more than the estimate", "bad"],
+  "meets-guidance": ["Meets the guidance. Still check the ice yourself.", "ok"],
+};
+
+function renderLoad(reading) {
+  $("peopleRow").hidden = load.group === "alone";
+  const pill = $("loadStatus"), set = (id, v) => ($(id).textContent = v);
+  if (!reading?.steady) {
+    pill.textContent = "Needs a steady reading first"; pill.className = "pill";
+    for (const id of ["loadUsed", "loadCapacity", "loadLoad", "loadMin"]) set(id, "--");
+    return;
+  }
+  const r = assessLoad(reading.thicknessMm, load);
+  const [text, cls] = LOAD_STATUS[r.status] ?? [`No estimate: ${r.reasons.join(", ")}`, "bad"];
+  pill.textContent = text; pill.className = `pill ${cls}`;
+  set("loadUsed", r.usedCm ? `${r.usedCm.toFixed(1)} cm (${Math.round(MEASUREMENT_FACTOR * 100)}% of reading)` : "--");
+  set("loadCapacity", r.capacityKg ? `${Math.round(r.capacityKg / 10) * 10} kg (k = ${r.k})` : "--");
+  set("loadLoad", `${Math.round(r.loadKg)} kg`);
+  set("loadMin", Number.isFinite(r.minCm) ? `${r.minCm} cm` : "--");
 }
 
 // ---------- the sink every source feeds ----------
@@ -71,6 +115,7 @@ function render(reading) {
     ? (source ? "Listening. Strike the ice a few times." : "Press Listen, then strike the ice (a stone, a pole, a skate).")
     : reading.steady ? "Steady reading" : "Provisional: " + reading.reasons.join(", ");
   lastReading = reading;
+  renderLoad(reading);
 
   const tol = AGGREGATE_DEFAULTS.agreementTolerance;
   $("events").replaceChildren(...events.slice(-15).reverse().map((e) => {
@@ -201,6 +246,7 @@ async function analyseFile(file) {
 
 window.addEventListener("DOMContentLoaded", () => {
   initSettings();
+  initLoad();
   newSession();
   $("listen").addEventListener("click", toggleMic);
   $("reset").addEventListener("click", () => { session.aggregator.reset(); session.reading = null; events = []; render(null); });
