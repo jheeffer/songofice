@@ -133,7 +133,7 @@ Settings has "Save last 30 s of audio", which saves exactly what the app heard a
 
 ## YouTube input
 
-`js/youtube.js`, the "YouTube video" part of the "Analyse a recording" panel (which also holds file analysis). Paste a link, optionally a
+`js/youtube.js`, the YouTube option of the source picker (Live, File, YouTube; one Listen button). Where YouTube is unavailable the panel says why and lists alternatives. Paste a link, optionally a
 start and end time (`90`, `1:30`, `1m30s`; a `?t=` in the link fills the start).
 
 How it works: the video plays in YouTube's own embedded player (IFrame Player API)
@@ -154,7 +154,7 @@ Why this route, and the options rejected:
 | Option | Verdict |
 | --- | --- |
 | Fetch the audio stream in the page | Not possible: YouTube's media servers send no CORS headers, and YouTube's terms allow content only through its player. |
-| Server or local `yt-dlp` step, then analyse the file | Fast and exact, any browser. But it downloads the content, which the YouTube Terms of Service forbid without permission, and a server would need hosting (and YouTube increasingly blocks datacenter IPs: my understanding, not verified). Still works by hand with "Analyse a recording" > "Choose file" for videos you may download (your own, Creative Commons). |
+| Server or local `yt-dlp` step, then analyse the file | Fast and exact, any browser. But it downloads the content, which the YouTube Terms of Service forbid without permission, and a server would need hosting (and YouTube increasingly blocks datacenter IPs: my understanding, not verified). Still works by hand with the File source for videos you may download (your own, Creative Commons). |
 | Embedded player + tab audio capture (chosen) | Static page, nothing downloaded or stored. Chrome/Edge desktop only, real time, the user must approve tab sharing. |
 
 Limits and open points:

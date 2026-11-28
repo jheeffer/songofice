@@ -37,13 +37,13 @@ window.onYouTubeIframeAPIReady();`;
   await p.route("https://www.youtube.com/iframe_api", (r) => r.fulfill({ contentType: "text/javascript", body: FAKE_API }));
   await p.route("**/__clip.wav", (r) => r.fulfill({ contentType: "audio/wav", body: fs.readFileSync(wav) }));
   await p.goto(URL);
-  await p.click("#recording summary");
+  await p.check("input[name=source][value=youtube]");
   await p.fill("#ytUrl", "https://youtu.be/dQw4w9WgXcQ");
   await p.fill("#ytStart", start); await p.fill("#ytEnd", end);
-  await p.click("#ytGo");
-  await p.waitForFunction(() => !document.querySelector("#ytGo").classList.contains("on"), null, { timeout: 30000 }).catch(() => {});
+  await p.click("#listen");
+  await p.waitForFunction(() => !document.querySelector("#listen").classList.contains("on"), null, { timeout: 30000 }).catch(() => {});
   const out = await p.evaluate(() => ({
-    ytInfo: document.querySelector("#ytInfo").textContent,
+    
     sourceInfo: document.querySelector("#sourceInfo").textContent,
     thicknessMm: document.querySelector("#thickness").textContent,
     status: document.querySelector("#status").textContent,

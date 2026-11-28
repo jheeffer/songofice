@@ -61,8 +61,6 @@ const ICONS = {
 
 function renderLoad(reading) {
   const set = (id, v) => ($(id).textContent = v);
-  const risk = RISKS[load.risk] ?? RISKS.cautious;
-  set("loadSettings", `For ${Math.round(+load.weightKg || LOAD_DEFAULTS.weightKg)} kg with gear, ${risk.label.toLowerCase()}. Change these in Settings.`);
   const verdict = $("verdict");
   if (!reading?.steady) {
     set("loadCapacity", "--"); set("loadSub", reading ? "Needs a steady reading first" : "Measure the ice first");
@@ -282,13 +280,40 @@ function saveRecording() {
 }
 
 // ---------- controls ----------
-async function toggleMic() {
-  if (source?.kind === "mic") return stopSource();
+// ---------- source picker + one Listen button ----------
+// Live mic, a file, or a YouTube video. Each has its own options; Listen starts or stops the chosen one.
+const SOURCE_KEY = "songofice.source.v1";
+let chosen = "mic", pickedFile = null;
+
+function setRunning(on) {
+  $("listen").textContent = on ? "Stop" : LISTEN_LABEL[chosen];
+  $("listen").classList.toggle("on", on);
+}
+const LISTEN_LABEL = { mic: "Listen", file: "Analyse file", youtube: "Listen to video" };
+
+function chooseSource(kind) {
+  if (source && source.kind !== kind) stopSource();
+  chosen = kind;
+  try { localStorage.setItem(SOURCE_KEY, kind); } catch {}
+  for (const r of document.querySelectorAll('input[name="source"]')) r.checked = r.value === kind;
+  for (const el of document.querySelectorAll("[data-source]")) el.hidden = el.dataset.source !== kind;
+  const blocked = kind === "youtube" ? tabAudioUnsupportedReason() : kind === "file" && !pickedFile ? "Choose a file first." : null;
+  $("listen").disabled = !!blocked && !(kind === "file"); // file: Listen opens the picker instead
+  setRunning(!!source && source.kind === chosen);
+}
+
+function listen() {
+  if (source && source.kind === chosen) return stopSource();
+  if (chosen === "mic") return startMic();
+  if (chosen === "file") return pickedFile ? analyseFile(pickedFile) : $("file").click();
+  if (chosen === "youtube") return startYouTube();
+}
+
+async function startMic() {
   stopSource();
   const mic = new MicSource();
   try {
-    source = mic;
-    $("listen").textContent = "Stop"; $("listen").classList.add("on");
+    source = mic; setRunning(true);
     const s = await mic.start(sink);
     const flags = ["echoCancellation", "noiseSuppression", "autoGainControl"]
       .map((k) => `${k.replace(/[A-Z]/g, (c) => " " + c.toLowerCase())}: ${s[k] === undefined ? "unknown" : s[k] ? "ON" : "off"}`);
@@ -296,15 +321,13 @@ async function toggleMic() {
       (s.echoCancellation || s.noiseSuppression || s.autoGainControl ? " This browser ignored the request for raw audio; readings may suffer." : "");
     render(session.reading);
   } catch (err) {
-    source = null; resetButton();
+    source = null; setRunning(false);
     $("sourceInfo").textContent = `Microphone unavailable: ${err.name}: ${err.message}`;
   }
 }
 
-function resetButton() { $("listen").textContent = "Listen"; $("listen").classList.remove("on"); }
 function stopSource() {
-  source?.stop(); source = null; resetButton();
-  $("ytGo").textContent = "Listen to video"; $("ytGo").classList.remove("on");
+  source?.stop(); source = null; setRunning(false);
   render(session?.reading ?? null);
 }
 
@@ -314,32 +337,28 @@ function ytFields() {
   return { parsed, startSec: parseTime($("ytStart").value), endSec: parseTime($("ytEnd").value) };
 }
 
-async function toggleYouTube() {
-  if (source?.kind === "youtube") return stopSource();
+async function startYouTube() {
   const { parsed, startSec, endSec } = ytFields();
-  const info = (t) => ($("ytInfo").textContent = t);
+  const info = (t) => ($("sourceInfo").textContent = t);
   if (!parsed) return info("Paste a YouTube link, for example https://youtu.be/VIDEO_ID?t=90");
   const err = rangeError(startSec, endSec);
   if (err) return info(err);
   stopSource();
   newSession();
   const yt = new YouTubeSource();
-  source = yt;
-  $("ytGo").textContent = "Stop"; $("ytGo").classList.add("on");
+  source = yt; setRunning(true);
   info("Choose \"This tab\" in the browser's dialog and keep \"Share tab audio\" on.");
   try {
     await yt.start(sink, {
       videoId: parsed.id, startSec, endSec, container: $("ytPlayer"), onStatus: info,
       onEnd: (reason) => {
-        if (source === yt) { source = null; $("ytGo").textContent = "Listen to video"; $("ytGo").classList.remove("on"); }
+        if (source === yt) { source = null; setRunning(false); }
         const n = events.filter((e) => e.accepted).length;
         info(`${reason} ${n} strike${n === 1 ? "" : "s"} heard.`);
         render(session.reading);
       },
     });
-    const heard = yt.surface === "monitor" ? "system audio (everything your computer plays)" : "tab audio";
-    $("sourceInfo").textContent = `YouTube video ${parsed.id}, ${heard} at ${sampleRate} Hz` +
-      (startSec != null || endSec != null ? `, ${formatTime(startSec ?? 0)} to ${endSec != null ? formatTime(endSec) : "the end"}.` : ".");
+    if (yt.surface === "monitor") info("Listening to system audio (everything your computer plays), not just this tab.");
   } catch (e) {
     if (source === yt) stopSource();
     yt.destroy();
@@ -347,25 +366,12 @@ async function toggleYouTube() {
   }
 }
 
-function initYouTube() {
-  const unsupported = tabAudioUnsupportedReason();
-  if (unsupported) {
-    $("ytGo").disabled = true;
-    $("ytInfo").textContent = unsupported + " A file you are allowed to download still works above.";
-  }
-  // A ?t= in the link fills the start time, unless one was typed.
-  $("ytUrl").addEventListener("change", () => {
-    const p = parseYouTubeUrl($("ytUrl").value);
-    if (p?.startSec != null && Number.isFinite(p.startSec) && !$("ytStart").value) $("ytStart").value = formatTime(p.startSec).replace(/\.0$/, "");
-  });
-  $("ytGo").addEventListener("click", toggleYouTube);
-}
-
+// ---------- file ----------
 async function analyseFile(file) {
   stopSource();
   newSession();
   const fs = new FileSource(file);
-  source = fs;
+  source = fs; setRunning(true);
   $("sourceInfo").textContent = `Analysing ${file.name}…`;
   try {
     const info = await fs.start(sink, { onProgress: (p) => ($("sourceInfo").textContent = `Analysing ${file.name}… ${Math.round(p * 100)}%`) });
@@ -373,8 +379,34 @@ async function analyseFile(file) {
   } catch (err) {
     $("sourceInfo").textContent = `Could not decode ${file.name} (${err.name}). Try a WAV, MP3, M4A or MP4 with an audio track.`;
   }
-  if (source === fs) source = null;
+  if (source === fs) { source = null; setRunning(false); }
   render(session.reading);
+}
+
+function initSources() {
+  // Feature test for YouTube: tab audio needs getDisplayMedia and a desktop Chromium browser.
+  const ytBlocked = tabAudioUnsupportedReason();
+  if (ytBlocked) {
+    $("ytUnavailable").hidden = false; $("ytWhy").textContent = ytBlocked;
+    $("ytForm").hidden = true; $("ytHowTo").hidden = true;
+  }
+  for (const r of document.querySelectorAll('input[name="source"]')) r.addEventListener("change", () => chooseSource(r.value));
+  $("file").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    pickedFile = f; $("fileName").textContent = f.name; e.target.value = "";
+    chooseSource("file");
+    analyseFile(f); // picking a file is the intent to analyse it
+  });
+  // A ?t= in the link fills the start time, unless one was typed.
+  $("ytUrl").addEventListener("change", () => {
+    const p = parseYouTubeUrl($("ytUrl").value);
+    if (p?.startSec != null && Number.isFinite(p.startSec) && !$("ytStart").value) $("ytStart").value = formatTime(p.startSec).replace(/\.0$/, "");
+  });
+  $("listen").addEventListener("click", listen);
+  let saved = "mic";
+  try { saved = localStorage.getItem(SOURCE_KEY) || "mic"; } catch {}
+  chooseSource(saved === "file" ? "mic" : saved); // a file can't be remembered across visits
 }
 
 window.addEventListener("DOMContentLoaded", () => {
@@ -382,12 +414,10 @@ window.addEventListener("DOMContentLoaded", () => {
   initLoad();
   initPopover("warn", "warnButton", "warnPopover");
   initPopover("strikes", "strikeHelp", "strikePopover");
-  initYouTube();
   newSession();
-  $("listen").addEventListener("click", toggleMic);
+  initSources();
   $("saveRecording").addEventListener("click", saveRecording);
   $("reset").addEventListener("click", () => { session.aggregator.reset(); session.reading = null; events = []; render(null); });
-  $("file").addEventListener("change", (e) => { const f = e.target.files[0]; if (f) analyseFile(f); e.target.value = ""; });
   requestAnimationFrame(frame);
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 });

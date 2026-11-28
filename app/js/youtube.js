@@ -107,7 +107,8 @@ export class MediaClock {
  */
 export function tabAudioUnsupportedReason(nav = globalThis.navigator) {
   const ua = nav?.userAgent ?? "";
-  if (!nav?.mediaDevices?.getDisplayMedia || /Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return "Phones and tablets cannot capture a tab's sound, in any browser. Use Chrome or Edge on a computer.";
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return "Phones and tablets cannot capture a tab's sound, in any browser (Chrome on Android included).";
+  if (!nav?.mediaDevices?.getDisplayMedia) return "This browser cannot capture a tab's sound.";
   const chromium = nav.userAgentData?.brands?.some((b) => b.brand === "Chromium") ?? /Chrome\//.test(ua);
   if (!chromium || /Firefox\//.test(ua)) return "Only Chrome or Edge can capture a tab's sound. Firefox and Safari share video only.";
   return null;
