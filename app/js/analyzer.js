@@ -33,6 +33,8 @@ export const DEFAULTS = {
   minEventSec: 0.06,
   preRollSec: 0.01,
   absoluteFloorDbfs: -90,
+  warmupSec: 0,        // no strikes until this much non-silent background has been heard.
+                       // The mic uses 0.5 s (js/app.js); files are padded with silence instead.
   minSnrDb: 15,        // GUESS: event peak RMS vs background.
   minPeakDbfs: -45,    // GUESS: a strike must reach this absolute level. Stops quiet-room
                        // sounds (clicks, taps, breathing) from counting. Set by "Sensitivity".
@@ -101,9 +103,14 @@ export class IceAnalyzer {
       floor = sorted[Math.floor(o.floorPercentile * (sorted.length - 1))];
     }
     this.floorDb = floor;
-    this.history.push(level);
+    // Digital silence (e.g. the first buffers of a starting mic) is not background:
+    // counting it would make the first real noise look like a strike.
+    // (Files are padded with silence on purpose, so there it does count: warmupSec 0.)
+    const silent = o.warmupSec > 0 && level <= o.absoluteFloorDbfs + 0.1;
+    if (!silent) this.history.push(level);
     const keep = Math.max(1, Math.round((o.floorWindowSec * this.sampleRate) / x.length));
     while (this.history.length > keep) this.history.shift();
+    const warmHops = Math.round((o.warmupSec * this.sampleRate) / x.length);
 
     let done = null;
     if (this.event) {
@@ -121,7 +128,7 @@ export class IceAnalyzer {
       ev.quietHops = level < ev.floorDb + o.releaseDb ? ev.quietHops + 1 : 0;
       if (ev.quietHops >= o.releaseHops || level <= ev.maxDb - o.decayDb || dur >= o.maxEventSec)
         done = this.#finish();
-    } else if (level >= floor + o.onsetDb) {
+    } else if (!silent && this.history.length > warmHops && level >= floor + o.onsetDb) {
       this.#start(x, level, floor, hopSec);
     } else {
       this.preRoll.push(x.slice());

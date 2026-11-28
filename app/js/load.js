@@ -12,8 +12,7 @@
 //         https://nrc-publications.canada.ca/eng/view/accepted/?id=a845257c-db83-49f6-aca2-23118232ee0e
 //  [TM]   Trans Mountain, Ice Assessment & Safety Guideline, rev. 01/2025, p. 6 and 8:
 //         "a preliminary A value of 3.5 should be utilized for rivers, 4 for lakes";
-//         one person on foot 10 cm minimum on lakes, 11.5 cm on rivers (blue ice);
-//         15 cm minimum if people stay in one area more than 2 hours.
+//         one person on foot 10 cm minimum on lakes, 11.5 cm on rivers (blue ice).
 //         https://docs.transmountain.com/Emergency-Response-Plans/Ice-Safety-Assessment-Guideline.pdf
 //  [ISK]  Lundmark / pimpelforum Iskunskap: h = sqrt(P/k), "for a skater on decent ice k = 4".
 //         https://www.pimpelforum.se/icesafe/Iskunskap.html
@@ -69,13 +68,11 @@ export const RISKS = {
   },
 };
 
-export const STATIONARY_MIN_CM = 15; // [TM] staying in one area more than 2 hours
-
 // INTERPRETATION / GUESS: the acoustic thickness reads 3-16% high on the labelled
 // sample clips with the default calibration, so only 85% of the reading is used.
 export const MEASUREMENT_FACTOR = 0.85;
 
-export const LOAD_DEFAULTS = { risk: "cautious", ice: "unknown", water: "lake", weightKg: 100, stationary: false };
+export const LOAD_DEFAULTS = { risk: "cautious", ice: "unknown", water: "lake", weightKg: 100 };
 
 /**
  * @param {number} measuredMm  acoustic thickness reading
@@ -98,8 +95,7 @@ export function assessLoad(measuredMm, s = LOAD_DEFAULTS) {
   const usedCm = (measuredMm / 10) * MEASUREMENT_FACTOR;
   const k = (river ? risk.kRiver : risk.kLake) * ice.strength;
   const capacityKg = k * usedCm * usedCm;
-  const minCm = Math.max(ice.white ? risk.minWhite : risk.minClear, river ? risk.minRiver : 0,
-    s.stationary ? STATIONARY_MIN_CM : 0);
+  const minCm = Math.max(ice.white ? risk.minWhite : risk.minClear, river ? risk.minRiver : 0);
 
   let status = "meets-guidance";
   if (usedCm < minCm) { status = "below-minimum"; reasons.push(`guidance minimum for this situation is ${minCm} cm`); }
@@ -118,7 +114,6 @@ export function loadWarnings(s = LOAD_DEFAULTS, reading = null) {
   if (s.ice === "unknown") w.push("Ice type not known, so it is counted as white ice at half strength.");
   if (s.ice === "white") w.push("White or grey ice holds about half as much as clear ice.");
   if (s.water === "river") w.push("Current can thin ice from below where you cannot see it.");
-  if (s.stationary) w.push("Staying in one spot for over 2 hours needs at least 15 cm.");
   w.push("This is an estimate on top of an estimate: the thickness comes from sound, not a drilled hole, and the load rule is simplified. " +
     "Check the ice with an ice pick or drill, never go out alone, and carry ice claws and a throw rope.");
   return w;

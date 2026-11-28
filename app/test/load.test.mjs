@@ -29,9 +29,8 @@ test("spring ice never gets an estimate", () => {
   assert.equal(assessLoad(400, s({ ice: "spring" })).status, "no-estimate");
 });
 
-test("river and staying put raise the bar", () => {
+test("river raises the bar", () => {
   assert.equal(assessLoad(130, s({ ice: "clear", water: "river" })).minCm, 11.5);
-  assert.equal(assessLoad(130, s({ ice: "clear", stationary: true })).minCm, 15);
 });
 
 test("load is the weight entered", () => {

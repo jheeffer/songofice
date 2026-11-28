@@ -1,4 +1,4 @@
-import { IceSession, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyzer.js";
+import { IceSession, IceAnalyzer, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyzer.js";
 import { CALIBRATIONS, DEFAULT_CALIBRATION } from "./calibration.js";
 import { MicSource, FileSource } from "./sources.js";
 import { fft, hann } from "./dsp.js";
@@ -37,7 +37,7 @@ const LOAD_KEY = "songofice.load.v1";
 const load = { ...LOAD_DEFAULTS };
 try { Object.assign(load, JSON.parse(localStorage.getItem(LOAD_KEY) || "{}")); } catch {}
 const loadFields = { loadRisk: ["risk", RISKS], loadIce: ["ice", ICE_TYPES], loadWater: ["water", WATERS],
-  loadWeight: ["weightKg"], loadStationary: ["stationary"] };
+  loadWeight: ["weightKg"] };
 
 function initLoad() {
   for (const [id, [key, options]] of Object.entries(loadFields)) {
@@ -109,6 +109,8 @@ let clip = null, clipPos = 0, clipFull = false; // last 30 s of raw audio, for "
 const sink = {
   begin(sr) {
     sampleRate = sr;
+    // Each mic start re-learns the room: no strikes for the first 0.5 s of real background.
+    if (session && source?.kind === "mic") session.analyzer = new IceAnalyzer(sr, { ...analyzerOptions(), warmupSec: 0.5 });
     clip = new Float32Array(sr * 30); clipPos = 0; clipFull = false;
     if (!session || session.analyzer.sampleRate !== sr) newSession();
   },

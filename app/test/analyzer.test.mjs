@@ -102,3 +102,16 @@ test("quiet room with fan noise and small clicks: no steady reading, nearly all 
   assert.ok(events.filter((e) => e.accepted).length <= 5, `${events.filter((e) => e.accepted).length} accepted`);
   assert.ok(!reading?.steady);
 });
+
+test("live start: digital silence then room noise is not a strike", () => {
+  const r = rng(21), x = new Float32Array(SR * 4);
+  for (let i = Math.round(0.2 * SR); i < x.length; i++) x[i] = 0.003 * r(); // mic starts after 0.2 s of zeros
+  const { events } = analyze(x, { warmupSec: 0.5 }, {}, 0);
+  assert.equal(events.length, 0);
+});
+
+test("live start: a strike after the warm-up is still detected", () => {
+  const x = strikes({ f: 500, count: 4 }); // first strike at 0.5 s; warm-up 0.3 s
+  const { events } = analyze(x, { warmupSec: 0.3 }, {}, 0);
+  assert.equal(events.filter((e) => e.accepted).length, 4);
+});
