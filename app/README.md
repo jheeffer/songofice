@@ -92,7 +92,7 @@ same `IceSession` a file uses, so mic and file readings are directly comparable.
 | Lake / river | k = 4 / 3.5; minimum 10 / 11.5 cm (cautious) | Trans Mountain Ice Assessment & Safety Guideline (2025) p. 6, 8; k = 4 for a skater also in Iskunskap |
 | Clear ice / white ice / not sure / spring ice | strength × 1 / 0.5 / 0.5 / no estimate; minimum 10 / 20 / 20 cm | Half strength: Syke (vesi.fi), NRC review (Barrette 2015). 10 and 20 cm: Swedish Lifesaving Society as quoted by Sportlabbet (secondhand). Spring ice: Syke |
 
-The main result is the capacity k·h² in kg. Next to it a Yes / No icon compares it with your weight (Settings); "Yes, but" when the formula says yes but the ice is under the minimum thickness for that ice and risk level. Applicable warnings sit behind a warning icon. It never says "safe"; Sources disagree a lot on minimums (Syke says 5 cm clear ice for one person walking; the Swedish Lifesaving Society 10 cm); the defaults take the stricter value. Note that the minimums usually decide the outcome for one person, not k·h².
+The main result is the capacity k·h² in kg. Next to it a Yes / No icon compares it with the weight you enter in the same section; "Yes, but" when the formula says yes but the ice is under the minimum thickness for that ice and risk level. Applicable warnings sit behind a warning icon. It never says "safe"; Sources disagree a lot on minimums (Syke says 5 cm clear ice for one person walking; the Swedish Lifesaving Society 10 cm); the defaults take the stricter value. Note that the minimums usually decide the outcome for one person, not k·h².
 
 ## Results on the bundled samples
 
