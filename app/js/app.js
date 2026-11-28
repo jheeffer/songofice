@@ -2,6 +2,8 @@ import { IceSession, IceAnalyzer, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyze
 import { CALIBRATIONS, DEFAULT_CALIBRATION } from "./calibration.js";
 import { MicSource, FileSource } from "./sources.js";
 import { YouTubeSource, parseYouTubeUrl, parseTime, formatTime, rangeError, tabAudioUnsupportedReason } from "./youtube.js";
+// Shown at the bottom of the page. Keep in step with VERSION in sw.js.
+const APP_VERSION = "11";
 import { fft, hann } from "./dsp.js";
 import { assessLoad, loadWarnings, ICE_TYPES, WATERS, RISKS, LOAD_DEFAULTS } from "./load.js";
 
@@ -265,7 +267,25 @@ function drawSpectrum() {
   }
 }
 
-function frame() { drawLevel(); drawSpectrum(); requestAnimationFrame(frame); }
+// A drawing error must not stop the loop; the last one is shown in the ?debug readout.
+let drawError = null, debugAt = 0;
+function frame(t) {
+  try { drawLevel(); drawSpectrum(); } catch (e) { drawError = e; }
+  if (location.search.includes("debug") && t - debugAt > 500) { debugAt = t; showDebug(); }
+  requestAnimationFrame(frame);
+}
+function showDebug() {
+  const el = $("debugInfo"); el.hidden = false;
+  const lines = [`devicePixelRatio ${window.devicePixelRatio}`, `viewport ${innerWidth}×${innerHeight}`, navigator.userAgent];
+  for (const id of ["level", "spectrum"]) {
+    const c = $(id), r = c.getBoundingClientRect();
+    lines.push(`${id}: attr height ${c.getAttribute("height")}, css height ${c.dataset.cssHeight}, backing ${c.width}×${c.height}, ` +
+      `client ${c.clientWidth}×${c.clientHeight}, rect ${r.width.toFixed(1)}×${r.height.toFixed(1)}`);
+  }
+  lines.push(`service worker: ${navigator.serviceWorker?.controller ? "controlling" : "none"}`);
+  if (drawError) lines.push(`draw error: ${drawError.name}: ${drawError.message}`);
+  el.textContent = lines.join("\n");
+}
 
 // ---------- save the last 30 s as WAV (for tuning with real recordings) ----------
 function saveRecording() {
@@ -429,6 +449,7 @@ window.addEventListener("DOMContentLoaded", () => {
   newSession();
   initSources();
   $("saveRecording").addEventListener("click", saveRecording);
+  $("version").textContent = APP_VERSION;
   requestAnimationFrame(frame);
   if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 });
