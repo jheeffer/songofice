@@ -29,6 +29,7 @@ function initSettings() {
       session?.aggregator.setOptions(aggregateOptions());
       $("calSource").textContent = "Calibration source: " + CALIBRATIONS[settings.calibration].source;
       render(session?.reading ?? null);
+      reanalyseFile(); // a file's result follows the settings right away
     });
   }
   $("calSource").textContent = "Calibration source: " + CALIBRATIONS[settings.calibration].source;
@@ -283,7 +284,7 @@ function saveRecording() {
 // ---------- source picker + one Listen button ----------
 // Live mic, a file, or a YouTube video. Each has its own options; Listen starts or stops the chosen one.
 const SOURCE_KEY = "songofice.source.v1";
-let chosen = "mic";
+let chosen = "mic", lastFile = null;
 
 function setRunning(on) {
   $("listen").textContent = on ? "Stop" : LISTEN_LABEL[chosen];
@@ -368,6 +369,10 @@ async function startYouTube() {
 }
 
 // ---------- file ----------
+function reanalyseFile() {
+  if (chosen === "file" && lastFile && !source) analyseFile(lastFile);
+}
+
 async function analyseFile(file) {
   stopSource();
   newSession();
@@ -395,7 +400,7 @@ function initSources() {
   $("file").addEventListener("change", (e) => {
     const f = e.target.files[0];
     if (!f) return;
-    $("fileName").textContent = f.name; e.target.value = "";
+    lastFile = f; $("fileName").textContent = f.name; e.target.value = "";
     chooseSource("file");
     analyseFile(f); // picking a file is the intent to analyse it
   });
