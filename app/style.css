@@ -93,6 +93,5 @@ details .yt-form input { width: 100%; max-width: none; padding: .35rem .5rem; }
 .recording h3 { font-size: .95rem; margin: 1rem 0 .3rem; }
 .rec-file { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; }
 .rec-file .small { margin: 0; }
-details .yt-form select { width: 100%; max-width: none; padding: .35rem .5rem; }
 .yt-player:not(:empty) { margin-top: .6rem; }
 .yt-player iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: 8px; display: block; }

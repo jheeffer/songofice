@@ -48,14 +48,13 @@
         <label class="wide">Video link <input id="ytUrl" type="url" inputmode="url" placeholder="https://youtu.be/… or https://www.youtube.com/watch?v=…" autocomplete="off"></label>
         <label>From <input id="ytStart" type="text" inputmode="numeric" placeholder="0:00" autocomplete="off"></label>
         <label>To <input id="ytEnd" type="text" inputmode="numeric" placeholder="end" autocomplete="off"></label>
-        <label class="wide">Hear the video through <select id="ytCapture"></select></label>
       </div>
-      <p id="ytCaptureHelp" class="small"></p>
       <p><button id="ytGo" class="primary" type="button">Listen to video</button></p>
       <div id="ytInfo" class="small" aria-live="polite"></div>
       <div id="ytPlayer" class="yt-player"></div>
-      <p class="small">The video plays in YouTube's own player here, in real time, and the app listens to its sound.
-        Times: 90, 1:30 or 1m30s. Nothing is downloaded or saved.</p>
+      <p class="small">The video plays in YouTube's own player here, in real time, and the app listens to this tab's sound
+        (the browser asks to share the tab: pick "This tab" and keep "Share tab audio" on). Times: 90, 1:30 or 1m30s.
+        Chrome or Edge on a computer only. Nothing is downloaded or saved.</p>
     </details>
 
     <section class="load" aria-live="polite">

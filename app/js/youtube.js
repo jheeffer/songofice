@@ -10,10 +10,7 @@
 // Limits: tab audio capture is Chromium desktop only (Chrome, Edge). Firefox
 // and Safari return no audio track, and mobile browsers have no getDisplayMedia.
 // The browser asks the user to share the tab and to tick "Share tab audio".
-//
-// Other browsers (Firefox) instead hear the video through an audio input:
-// a loopback device that carries what the computer plays (Windows "Stereo Mix",
-// VB-CABLE, BlackHole on macOS) or, less accurately, a microphone near the speakers.
+
 //
 // The URL and time parsing below is pure and unit tested in Node.
 
@@ -110,7 +107,7 @@ export class MediaClock {
  */
 export function tabAudioUnsupportedReason(nav = globalThis.navigator) {
   const ua = nav?.userAgent ?? "";
-  if (!nav?.mediaDevices?.getDisplayMedia || /Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return "This browser cannot capture a tab's sound. Use Chrome or Edge on a computer.";
+  if (!nav?.mediaDevices?.getDisplayMedia || /Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return "Phones and tablets cannot capture a tab's sound, in any browser. Use Chrome or Edge on a computer.";
   const chromium = nav.userAgentData?.brands?.some((b) => b.brand === "Chromium") ?? /Chrome\//.test(ua);
   if (!chromium || /Firefox\//.test(ua)) return "Only Chrome or Edge can capture a tab's sound. Firefox and Safari share video only.";
   return null;
@@ -153,17 +150,16 @@ export class YouTubeSource extends StreamSource {
    * @param opts.videoId    11-char id
    * @param opts.startSec   null = from the start
    * @param opts.endSec     null = to the end
-   * @param opts.capture    "tab" (getDisplayMedia, Chromium) or { deviceId } for an audio input (null id = browser default)
    * @param opts.container  element the player is put in
    * @param opts.padSec     silence pushed before the first audio, so a strike right at the start is detected
    * @param opts.onStatus   (text) => void
    * @param opts.onEnd      (reason) => void, once, when the range or video ends, or the user stops sharing
    */
-  async start(sink, { videoId, startSec = null, endSec = null, capture = "tab", container, padSec = 0.3, onStatus = () => {}, onEnd = () => {} }) {
+  async start(sink, { videoId, startSec = null, endSec = null, container, padSec = 0.3, onStatus = () => {}, onEnd = () => {} }) {
     this.onEnd = onEnd;
     const ctxPromise = audioContext(); // resume() inside the gesture
-    const stream = capture === "tab" ? await this.#tabStream() : await this.#inputStream(capture.deviceId);
-    stream.getAudioTracks()[0].addEventListener("ended", () => this.#finish(capture === "tab" ? "You stopped sharing the tab." : "The audio input stopped."));
+    const stream = await this.#tabStream();
+    stream.getAudioTracks()[0].addEventListener("ended", () => this.#finish("You stopped sharing the tab."));
     await ctxPromise;
 
     // Only audio from inside the range, while the player is actually playing, reaches the analyser.
@@ -249,23 +245,6 @@ export class YouTubeSource extends StreamSource {
     }
     this.surface = surface;
     return stream;
-  }
-
-  async #inputStream(deviceId) {
-    // No browser processing: echo cancellation would remove exactly the sound the page is playing.
-    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1,
-      ...(deviceId ? { deviceId: { exact: deviceId } } : {}) };
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio, video: false });
-      const track = stream.getAudioTracks()[0];
-      this.inputLabel = track.label;
-      this.surface = "input";
-      return stream;
-    } catch (err) {
-      if (err.name === "NotAllowedError") throw new Error("Access to the audio input was refused.");
-      if (err.name === "OverconstrainedError" || err.name === "NotFoundError") throw new Error("That audio input is not available any more. Pick another.");
-      throw err;
-    }
   }
 
   #finish(reason) {
