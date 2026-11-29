@@ -12,10 +12,26 @@ so they all come from one video on one kind of ice. They are used by `npm test` 
 How the files above were labelled (checked 2026-11-29):
 
 - `GL1VewYZyTE` is "Ice thickness sounds" by Krister Valtonen (uploaded 2018-11-04, 25 s). The description says only
-  "Comparing sounds when hitting the ice with the skate on different ice thinknesses." The thickness per strike is shown in
-  the video; the video does not say how it was measured.
+  "Comparing sounds when hitting the ice with the skate on different ice thinknesses." The video opens with an
+  "ISMANNASKAP / ICEMANSHIP" title and "Istjockleksljud – Ice thickness sounds". Each scene then carries a burned-in caption
+  "Istjocklek: 2,2 cm" (about 0:06–0:08), "3,5 cm" (0:09), "4,5 cm" (0:10–0:11), "6,0 cm" (0:12–0:13), "8,0 cm" (0:14) and
+  "12,0 cm" (0:15–0:16). After 0:16 the 12 cm scene continues with no caption. No measurement is shown on screen, and the
+  video does not say how the values were obtained.
+- Each value is a different scene, possibly on a different lake or day. The 2.2–4.5 cm and 12 cm scenes show dark,
+  clear-looking ice. The 6.0 cm scene has a white frosted surface and the 8.0 cm scene is snow-dusted, so "kärnis" may not
+  hold for those two clips. This is our reading of the frames, not a statement in the video.
 - `UiCOiWRxI0I` is "Laser gun noises from slightly frozen lake" by Brice Center (2010-12-13): rocks thrown onto "a thin crust
   of ice" on a pond. No thickness is stated, so it is useful only as an unlabelled test.
+
+In frames sampled every second, `UiCOiWRxI0I` shows no on-screen text or measurement.
+
+## How the YouTube clips were checked
+
+For each YouTube clip we read the title and description, and stepped through frames in a browser: every 1–7 s, then
+every 1–3 s around any caption. We read burned-in captions and looked for on-screen measurements. YouTube captions were
+not used: the only track found, on the National Geographic video, came back empty. We did not analyse the audio of any
+clip, so none of the labels below has been checked against the pitch actually heard. Short captions shown for less than
+the sampling interval could have been missed.
 
 ## External labelled recordings
 
@@ -72,14 +88,17 @@ Notes, which are our reading of the event table rather than statements by the au
   https://www.youtube.com/watch?v=v3O9vNi-dkA (2018-02-09, 3:07), skater Mårten Ajne. Standard YouTube licence; do not
   download it.
 - Label: the article https://www.nationalgeographic.com/adventure/article/skating-thin-black-ice-creates-sound-nordic-spd
-  says Henrik Trygg "filmed Ajne skating on 45-millimeter-thick ice on Lissma Kvarnsjö". Kottke's write-up of the video
-  (https://kottke.org/18/02/the-wonderful-sounds-of-black-ice-skating) says Ajne measures the ice with a caliper in the
-  video. We have not found the timestamp of that measurement.
+  says Henrik Trygg "filmed Ajne skating on 45-millimeter-thick ice on Lissma Kvarnsjö".
+- On screen (checked frame by frame): from about 0:54 to 1:18 a small hole is made with an ice pick and a white hook-style
+  gauge is lowered through it. At about 1:20 a burned-in subtitle reads "Forty...five millimeters." At about 1:26 the
+  subtitle reads "Same as before ... still more than enough", which suggests an earlier measurement that is not shown.
+  So the 45 mm is measured, at one spot, at that moment.
 - Ice: black ice. PBS NewsHour's piece on the same skaters quotes Trygg calling it "two-, 2.5-day-old ice".
 - Sounds: skating, not deliberate strikes, so there is no single onset to analyse.
 - Independent check: Romeyn et al. (2021), https://doi.org/10.5194/tc-15-2939-2021, read about 725 Hz from this clip and
   estimated about 4.3 cm with their model. `34300 / 725` gives 47 mm and the fitted calibration 45 mm.
-- Weakness: one value for the whole video, and the article does not say where on the lake it was measured. The article
+- Weakness: one value for the whole video. The skating scenes are cut from several places on the lake (wide shots, aerial
+  shots and shoreline), and it is not shown which of them are near the measured hole. The article
   also says "Five centimeters [2 inches] is often the limit", which is a general rule, not this ice.
 
 ### C. Klankbeeld on Freesound, Kloosterwiel near Zaltbommel (NL), 6–8 cm
@@ -89,6 +108,21 @@ Notes, which are our reading of the event table rather than statements by the au
   redistribution of the raw file, so we have not copied it.
 - Label: the description says "The ice is about 6-8cm (2-3 inches) thick". No method is given.
 - Sounds: recreational skating on a small lake, with crowd noise. Useful as a real-world test, weak as a calibration point.
+
+### C. Jouni Kenttämies, Hiidenvesi (Finland), 6.6–7.8 cm, labels probably derived from pitch
+
+- Video: "Jää laulaa Hiidenvedellä", https://www.youtube.com/watch?v=biDStDeFI8k (uploaded 2014-07-03, 2:56). The
+  description gives the date 29.3.2014 and the place "Hiidenvesi, Papinsaaren jälkeen kohti Veikkolansalmea", and says the
+  effect of ice thickness on pitch is shown "kohdasta 1´30 alkaen" (from 1:30).
+- On screen (checked frame by frame), burned-in captions:
+  "Taajuus a1 = 440 Hz = 7,8 cm jäätä" (about 1:44–1:56), "b1 = 466 Hz = 7,0 cm" (about 2:20–2:31),
+  "h1 = 493 Hz = 6,8 cm" (about 2:38) and "c2 = 523 Hz = 6,6 cm" (about 2:45–2:50). "Taajuus" means frequency and "jäätä"
+  means "of ice". The frequencies are musical note names (a1, b1, h1, c2).
+- No drilling or measuring is shown, and the captions don't say how the thickness was obtained. Our reading: the note names
+  and the exact Lundmark pair (440 Hz at 78 mm) suggest the thickness was computed from the heard pitch, not measured.
+  b1 and h1 don't fit `34300 / f` (it gives 74 and 70 mm), so the conversion used is unknown. Using these labels to
+  calibrate would risk being circular.
+- Sounds: group skating, not single strikes. Standard YouTube licence; do not download it.
 
 ### Reference values without a published recording
 
@@ -102,9 +136,8 @@ exactly, so this is very likely where the constant comes from (our inference).
 
 | Source | Why not |
 | --- | --- |
-| PBS NewsHour, "When an adventurous skater bends thin ice, this frozen lake sings" (https://www.pbs.org/newshour/show/when-an-adventurous-skater-bends-thin-ice-this-frozen-lake-sings) | Only "less than two inches thick" |
-| Peter Korfker, "The magnificent sound of thin ice" (https://www.youtube.com/watch?v=MFLNYaIQdKk) | Only says black ice "can be as thin as 1-2 inches", not a value for this ice |
-| Jouni Kenttämies, "Jää laulaa Hiidenvedellä" (https://www.youtube.com/watch?v=biDStDeFI8k) | Shows pitch changing with thickness from 1:30, but gives no values |
+| PBS NewsHour, "When an adventurous skater bends thin ice, this frozen lake sings" (https://www.youtube.com/watch?v=oUTrA8M6f40) | Re-uses the National Geographic footage, including the gauge shot at about 1:12–1:21, but with no subtitle; the narration says "less than two inches thick". Use the National Geographic video instead |
+| Peter Korfker, "The magnificent sound of thin ice" (https://www.youtube.com/watch?v=MFLNYaIQdKk) | The description only says black ice "can be as thin as 1-2 inches". No caption or measurement in frames sampled every 7 s over 1:54 |
 | SVT Örebro, Dammsjön-Ämten (https://www.svt.se/nyheter/lokalt/orebro/har-smaller-isen-som-pistolskott-isexperten-is-ar-farskvara) and Yle (https://yle.fi/a/74-20062587) | Recordings with no thickness |
 | Romeyn et al. 2021, Van Mijenfjorden sea ice (https://doi.org/10.5194/tc-15-2939-2021) | Drilled 20–80 cm, but geophones and explosive sources on sea ice, data only on request |
 | Wetter et al., EGU23-10127, Lake St. Moritz (https://doi.org/10.5194/egusphere-egu23-10127) | Microphones and hammer strikes, but no thickness values or data published |
