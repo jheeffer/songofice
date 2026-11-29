@@ -50,10 +50,9 @@ thickness", DataverseNO.
   The Storvatnet and Kråkskarvatnet hammer events are 8–10 s windows that hold several strikes each.
 - Icequakes are left out because their source position is unknown. The original FLAC files (about 300 MB for 17 files)
   are not committed.
-- First run of the app's analyser on the first 150 of these clips (2026-11-29, default settings): it reads far too thin on
-  most of them. For example, Langvannet hammer clips give a median of about 400 Hz (about 80–110 mm), and jumps give about
-  2 kHz, while the author's frequency is about 130 Hz. A spectrum of one Langvannet hammer clip has its strongest peak at
-  132 Hz, about 11 dB above anything between 200 and 600 Hz. So the tone is in the audio, and the analyser is not picking it.
+- Before the analyser fix of 2026-11-29, the app read these clips far too thin: about 400 Hz for hammer strikes and
+  about 2 kHz for jumps, against the author's about 130 Hz. Since the fix, 24 of 25 clip groups read within 10% of the
+  author's frequency. See [docs/calibration](../docs/calibration/README.md).
 
 ## `external/`: clips from YouTube and Freesound (not openly licensed)
 
@@ -76,6 +75,9 @@ skating, not single strikes. The kärnis clips and the laser-gun recording at th
 repository and were not downloaded again.
 
 ## Ice type and the sound-to-thickness relationship
+
+The literature on this, and the effective stiffness implied by our own data, is in
+[docs/calibration](../docs/calibration/README.md#ice-type-and-the-relation-what-the-literature-says).
 
 Why it matters, in theory: the coincidence frequency of a thin plate is f_c = (c² / 2π h) · √(12 ρ (1 − ν²) / E), where
 c is the speed of sound in air. This is the standard result for bending waves in a plate. Iskunskap's model is this formula, and Lundmark's paper is

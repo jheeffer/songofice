@@ -4,8 +4,8 @@ Estimates ice thickness from the sound of a strike on the ice, from the live
 microphone or from an audio/video file. Installable web app (PWA), no build step.
 Live at https://jheeffer.github.io/songofice/.
 
-> **Not a safety device.** The thickness model is fitted to one recording and has
-> never been checked against drilled measurements. See "What is a guess" below.
+> **Not a safety device.** The thickness model has been checked on only 11 labelled points, four of them
+> drilled, nearly all on clear ice. See [docs/calibration](docs/calibration/README.md) and "What is a guess" below.
 
 ## Run it
 
@@ -75,7 +75,7 @@ same `IceSession` a file uses, so mic and file readings are directly comparable.
 - The mic is never played back, so there is no feedback.
 - Strike detection with a per-strike SNR gate, multi-strike agreement and a confidence value, instead of averaging every pitch frame.
 - Tones 100-3000 Hz by default, adjustable (~13-330 mm).
-- Thickness `34300 / f` mm by default ("Iskunskap", see below); a power-law fit `(38578 / f)^(1/1.046)` is selectable in Settings.
+- Thickness `34300 / f` mm by default ("Iskunskap", see below). `31400 / f`, fitted to recordings of known thickness including drilled lake ice, is selectable in Settings; see [docs/calibration](docs/calibration/README.md).
 - "Will it hold?": k·h² with sourced k and minimum thicknesses, see below.
 - No dependencies.
 
@@ -93,27 +93,26 @@ The main result is the capacity k·h² in kg. Next to it a Yes / No icon compare
 
 ## Results on the bundled samples
 
-The labelled clips in `samples/` are cut from the audio of [this video](https://www.youtube.com/watch?v=GL1VewYZyTE) of strikes on kärnis (clear ice) of known thickness; see [samples/README.md](samples/README.md).
+The six kärnis clips in `samples/` are cut from the audio of [this video](https://www.youtube.com/watch?v=GL1VewYZyTE) of strikes on kärnis (clear ice) with on-screen thickness labels; see [samples/README.md](samples/README.md).
 
-| File | Label | Default (34300 / f) | Fitted power law | Tone |
-| --- | --- | --- | --- | --- |
-| 22.wav | 22 mm | 24 mm | 23 mm | 1456 Hz |
-| 35.wav | 35 mm | 36 mm | 34 mm | 965 Hz |
-| 45.wav | 45 mm | 50 mm | 47 mm | 682 Hz |
-| 60.wav | 60 mm | 65 mm | 60 mm | 529 Hz |
-| 80.wav | 80 mm | 93 mm | 85 mm | 369 Hz |
-| 120.wav | 120 mm | 124 mm | 112 mm | 277 Hz |
-| laser-gun-noises... ([video](https://www.youtube.com/watch?v=UiCOiWRxI0I)) | none | 55 mm | 51 mm | 627 Hz |
+| File | Label | Default (34300 / f) | Fitted (31400 / f) | Tone | Status |
+| --- | --- | --- | --- | --- | --- |
+| 22.wav | 22 mm | 24 mm | 22 mm | 1454 Hz | strikes disagree |
+| 35.wav | 35 mm | 36 mm | 33 mm | 965 Hz | steady |
+| 45.wav | 45 mm | 50 mm | 46 mm | 682 Hz | steady |
+| 60.wav | 60 mm | 63 mm | 58 mm | 545 Hz | 2 strikes only |
+| 80.wav | 80 mm | 92 mm | 84 mm | 374 Hz | steady |
+| 120.wav | 120 mm | 132 mm | 121 mm | 260 Hz | steady |
+| laser-gun-noises... ([video](https://www.youtube.com/watch?v=UiCOiWRxI0I)) | none | 55 mm | 50 mm | 628 Hz | strikes disagree |
 
-All readings are "steady". The default reads 3-16% high on these clips.
-
-**This is not validation.** The calibration was fitted on these same six clips,
-so its column only shows the detector finds the same peaks that went into the
-fit. 34300 matches the 22 mm clip almost exactly.
+The clips are 0.5–1.4 s with two or three strikes each, so not all of them reach "steady" (three agreeing strikes).
+On drilled lake ice (`samples/romeyn2023`, 18–25.5 cm), 24 of 25 clip groups read within 10% of the tone the
+dataset's author measured. [docs/calibration](docs/calibration/README.md) has the scatter plot, the fit and the method.
 
 ## What is a guess
 
-- **The calibration.** `34300 / f` (default, "Iskunskap") matches the 22 mm clip.
+- **The calibration.** On 11 labelled points, `34300 / f` (default, "Iskunskap") reads 0–20% too thick (RMS 12%),
+  and the fitted `31400 / f` is within 6% RMS. Both are covered in [docs/calibration](docs/calibration/README.md).
   [Iskunskap](https://www.pimpelforum.se/icesafe/Iskunskap.html) (section 4) explains the
   tone as coincidence between bending waves in the ice and sound in air,
   f·h = c²/2π · √(12ρ(1−ν²)/E). With its values (c 330 m/s, ρ ≈ 990 kg/m³, ν ≈ 0.3,
@@ -121,14 +120,13 @@ fit. 34300 matches the 22 mm clip almost exactly.
   34300. The site gives the inputs and a graph, not this constant; the arithmetic is mine.
   Iskunskap itself says measurements on different ice are needed before the
   relation can be trusted, and its E was tuned to fit, so this is a plausible
-  model, not a validated one. The alternative `f = 38578 * t^-1.046` is a
-  least-squares fit to six clips cut from one recording
-  (`samples/ice-thickness-sounds.mp3`, from [this video](https://www.youtube.com/watch?v=GL1VewYZyTE), on kärnis,
-  i.e. clear ice). Unknown: where it was recorded, temperature, how the ice was
-  struck, how far the mic was from the strike. White or snow ice may sound different.
+  model, not a validated one. The fitted `31400 / f` uses 4 drilled points from 3 Norwegian lakes, 6 kärnis
+  clips with on-screen labels, and 1 gauge reading. Nearly all of it is clear ice. The literature puts the effective
+  Young's modulus of field ice at about 2–4 GPa, which alone moves thickness by about ±10%. White or snow ice is
+  expected to read too thin with a clear-ice model, but we have no labelled white-ice recording to say by how much.
 - **Every threshold marked `GUESS` in `js/analyzer.js`** (onset 12 dB, SNR 15 dB,
-  prominence 8 dB, agreement 40%, 4 s window). Tuned by eye on the samples, not
-  on field data.
+  prominence 8 dB, agreement 40%, 4 s window). Tuned by eye on the samples. The peak choice (prominence + 0.7 × level)
+  and the background subtraction were checked on the drilled Tromsø clips.
 - **The load estimate**: see the table above for which parts are sourced and which are my interpretation.
 - **The confidence bar** is a heuristic (agreement × prominence × strike count),
   not a probability.

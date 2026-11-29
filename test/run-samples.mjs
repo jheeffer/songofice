@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { IceSession } from "../js/analyzer.js";
+import { quietPad } from "../js/dsp.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const samplesDir = path.resolve(here, "../samples");
@@ -20,9 +21,10 @@ export function analyze(pcm, analyzerOptions = {}, aggregateOptions = {}, padSec
   const s = new IceSession(SR, analyzerOptions, aggregateOptions);
   const events = [], readings = [];
   const take = ({ events: ev, reading }) => { events.push(...ev); if (ev.length && reading) readings.push({ time: ev.at(-1).time, ...reading }); };
-  take(s.push(new Float32Array(Math.round(padSec * SR))));
+  const pad = quietPad(pcm, SR, padSec);
+  take(s.push(pad));
   for (let i = 0; i < pcm.length; i += 2048) take(s.push(pcm.subarray(i, i + 2048)));
-  take(s.push(new Float32Array(Math.round(padSec * SR))));
+  take(s.push(pad));
   take(s.flush());
   return { events, readings, reading: s.reading };
 }

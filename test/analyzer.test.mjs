@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
+import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { IceSession } from "../js/analyzer.js";
 import { thicknessMm, frequencyFor, CALIBRATIONS } from "../js/calibration.js";
@@ -76,18 +77,32 @@ test("chunk size does not change the result", () => {
 let haveFfmpeg = true;
 try { execFileSync("ffmpeg", ["-version"]); } catch { haveFfmpeg = false; }
 
-// NOTE: circular. The default calibration was fitted on these same clips, so
-// this checks the detector finds the same peaks, not that thickness is right.
-test("default calibration is Iskunskap's 34300 / f", () => {
+test("default calibration is Iskunskap's 34300 / f; the fitted one is 31400 / f", () => {
   assert.equal(Math.round(thicknessMm(343)), 100);
+  assert.equal(Math.round(thicknessMm(314, CALIBRATIONS["fit-labelled"])), 100);
 });
 
+// NOTE: partly circular: these six clips are 6 of the 11 points the calibration was fitted on.
+// The clips are 0.5-1.4 s with 2-3 strikes each, so a reading need not be "steady" (3 strikes);
+// before files were padded with their own quiet stretch, a fake event at the silence/noise
+// boundary made up the third strike.
 test("labelled sample clips read within 10% of their label (fitted calibration)", { skip: !haveFfmpeg && "ffmpeg not installed" }, () => {
   for (const mm of [22, 35, 45, 60, 80, 120]) {
-    const { reading } = analyze(decode(path.join(samplesDir, `${mm}.wav`)), { calibration: CALIBRATIONS["fit-samples"] });
-    assert.ok(reading?.steady, `${mm}.wav: ${JSON.stringify(reading?.reasons)}`);
+    const { reading } = analyze(decode(path.join(samplesDir, `${mm}.wav`)), { calibration: CALIBRATIONS["fit-labelled"] });
+    assert.ok(reading, `${mm}.wav: no reading`);
     assert.ok(Math.abs(reading.thicknessMm / mm - 1) < 0.1, `${mm}.wav read as ${reading.thicknessMm.toFixed(1)} mm`);
   }
+});
+
+test("drilled lake ice (Romeyn 2023): hammer strikes on 22 cm ice read within 10%", { skip: !haveFfmpeg && "ffmpeg not installed" }, () => {
+  const dir = path.join(samplesDir, "romeyn2023");
+  const files = fs.readdirSync(dir).filter((f) => f.startsWith("langvannet_220mm_221122_0087_hammer")).sort();
+  const pcm = files.map((f) => decode(path.join(dir, f)));
+  const all = new Float32Array(pcm.reduce((a, p) => a + p.length, 0));
+  let o = 0; for (const p of pcm) { all.set(p, o); o += p.length; }
+  const { reading } = analyze(all, { calibration: CALIBRATIONS["fit-labelled"] });
+  assert.ok(reading?.steady, JSON.stringify(reading?.reasons));
+  assert.ok(Math.abs(reading.thicknessMm / 220 - 1) < 0.1, `read as ${reading.thicknessMm.toFixed(1)} mm`);
 });
 
 test("quiet room with fan noise and small clicks: no steady reading, nearly all ignored", () => {
