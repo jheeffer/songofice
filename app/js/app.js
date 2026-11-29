@@ -1,9 +1,9 @@
 import { IceSession, IceAnalyzer, DEFAULTS, AGGREGATE_DEFAULTS } from "./analyzer.js";
-import { CALIBRATIONS, DEFAULT_CALIBRATION } from "./calibration.js";
+import { CALIBRATIONS, CALIBRATION_ALIASES, DEFAULT_CALIBRATION } from "./calibration.js";
 import { MicSource, FileSource } from "./sources.js";
 import { YouTubeSource, parseYouTubeUrl, parseTime, formatTime, rangeError, tabAudioUnsupportedReason } from "./youtube.js";
 // Shown at the bottom of the page. Keep in step with VERSION in sw.js.
-const APP_VERSION = "11";
+const APP_VERSION = "12";
 import { fft, hann } from "./dsp.js";
 import { assessLoad, loadWarnings, ICE_TYPES, WATERS, RISKS, LOAD_DEFAULTS } from "./load.js";
 
@@ -14,6 +14,7 @@ const SETTINGS_KEY = "songofice.settings.v2"; // v2: default calibration changed
 const settings = { sensitivity: String(DEFAULTS.minPeakDbfs), calibration: DEFAULT_CALIBRATION, onsetDb: DEFAULTS.onsetDb, minSnrDb: DEFAULTS.minSnrDb,
   windowSec: AGGREGATE_DEFAULTS.windowSec, fMin: DEFAULTS.fMin, fMax: DEFAULTS.fMax };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch {}
+settings.calibration = CALIBRATION_ALIASES[settings.calibration] ?? settings.calibration;
 if (!CALIBRATIONS[settings.calibration]) settings.calibration = DEFAULT_CALIBRATION;
 const analyzerOptions = () => ({ minPeakDbfs: +settings.sensitivity, onsetDb: +settings.onsetDb, minSnrDb: +settings.minSnrDb, fMin: +settings.fMin,
   fMax: +settings.fMax, calibration: CALIBRATIONS[settings.calibration] });

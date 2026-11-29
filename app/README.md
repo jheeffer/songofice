@@ -78,7 +78,7 @@ same `IceSession` a file uses, so mic and file readings are directly comparable.
 | Running mean of every pitch frame | Strike detection, per-strike SNR gate, multi-strike agreement, confidence |
 | Pitches under 170 Hz dropped (caps at ~200 mm) | 100-3000 Hz, adjustable (~13-330 mm) |
 | Labelled "cm", value was mm | mm |
-| `34300 / f` | Same `34300 / f` by default; a power-law fit `(38578 / f)^(1/1.046)` is selectable in Settings |
+| `34300 / f` | Same `34300 / f` by default, labelled Iskunskap (see below); a power-law fit `(38578 / f)^(1/1.046)` is selectable in Settings |
 | Load estimate `6 * t_cm^2` kg | "Will it hold?": k·h² with sourced k and minimum thicknesses, see below |
 | aubiojs from unpkg, unpinned | No dependencies |
 
@@ -114,12 +114,19 @@ fit. The prototype's 34300 was most likely set from the 22 mm clip alone.
 
 ## What is a guess
 
-- **The calibration.** `34300 / f` (default) matches the 22 mm clip; the
-  alternative `f = 38578 * t^-1.046` is a least-squares fit to six
-  clips cut from one recording (`samples/ice-thickness-sounds.mp3`). Unknown:
-  where it was recorded, ice type, temperature, how the ice was struck, how far
-  the mic was from the strike. I don't have a verified physical model linking
-  this tone to thickness; the relation here is purely empirical.
+- **The calibration.** `34300 / f` (default, "Iskunskap") matches the 22 mm clip. The
+  prototype explained it as the speed of sound divided by f, which is not an ice model.
+  [Iskunskap](https://www.pimpelforum.se/icesafe/Iskunskap.html) (section 4) explains the
+  tone as coincidence between bending waves in the ice and sound in air,
+  f·h = c²/2π · √(12ρ(1−ν²)/E). With its values (c 330 m/s, ρ ≈ 990 kg/m³, ν ≈ 0.3,
+  apparent E 2.8 GPa that it fitted to two measurements) that gives ≈ 34,060 / f, 0.7% below
+  34300. The site gives the inputs and a graph, not this constant; the arithmetic is mine.
+  Iskunskap itself says measurements on different ice are needed before the
+  relation can be trusted, and its E was tuned to fit, so this is a plausible
+  model, not a validated one. The alternative `f = 38578 * t^-1.046` is a
+  least-squares fit to six clips cut from one recording
+  (`samples/ice-thickness-sounds.mp3`). Unknown: where it was recorded, ice
+  type, temperature, how the ice was struck, how far the mic was from the strike.
 - **Every threshold marked `GUESS` in `js/analyzer.js`** (onset 12 dB, SNR 15 dB,
   prominence 8 dB, agreement 40%, 4 s window). Tuned by eye on the samples, not
   on field data.

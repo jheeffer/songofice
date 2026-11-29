@@ -78,7 +78,7 @@ try { execFileSync("ffmpeg", ["-version"]); } catch { haveFfmpeg = false; }
 
 // NOTE: circular. The default calibration was fitted on these same clips, so
 // this checks the detector finds the same peaks, not that thickness is right.
-test("default calibration is the prototype's 34300 / f", () => {
+test("default calibration is Iskunskap's 34300 / f", () => {
   assert.equal(Math.round(thicknessMm(343)), 100);
 });
 
