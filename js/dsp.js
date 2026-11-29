@@ -108,7 +108,7 @@ export function findPeak(power, sampleRate, nfft, fMin, fMax, minProminenceDb = 
 export const PEAK_MIN_PROMINENCE_DB = 4;
 export const PEAK_LEVEL_WEIGHT = 0.7;   // GUESS-ish: 0.7 kept all six kärnis clips right; 1.0 (pure loudness) lost 80.wav to a 130 Hz rumble.
 
-function localBackground(db, k) {
+export function localBackground(db, k) {
   const lo = Math.max(1, Math.floor(k / Math.SQRT2)), hi = Math.min(db.length - 1, Math.ceil(k * Math.SQRT2));
   const gap = Math.max(2, Math.round(k * 0.06));
   const vals = [];
