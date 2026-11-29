@@ -6,7 +6,7 @@ import path from "node:path";
 import { IceSession } from "../js/analyzer.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const samplesDir = path.resolve(here, "../../samples");
+export const samplesDir = path.resolve(here, "../samples");
 export const SR = 48000;
 
 export function decode(file) {

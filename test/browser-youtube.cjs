@@ -2,7 +2,7 @@
 // https://www.youtube.com/iframe_api is replaced by a fake player that plays a
 // local WAV in an <audio> element, so the real path is exercised from tab audio
 // capture (getDisplayMedia, auto-accepted) through the time-range gate to the readings.
-// Usage: serve app/ on http://127.0.0.1:8123, then
+// Usage: serve the repo root on http://127.0.0.1:8123, then
 //   node test/browser-youtube.cjs clip.wav startSec endSec [screenshot-dir]
 // Prints the readings and the video times of the strikes heard.
 const { chromium } = require("playwright");
