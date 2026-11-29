@@ -1,4 +1,4 @@
-// Frequency -> thickness models.  thickness_mm = (A / f) ^ (1 / b)
+// Frequency -> thickness models. `source` is HTML shown in Settings.  thickness_mm = (A / f) ^ (1 / b)
 //
 // GUESS / UNVALIDATED: both presets come from one recording
 // (samples/ice-thickness-sounds.mp3, six labelled clips from 22 to 120 mm).
@@ -21,13 +21,13 @@ export const CALIBRATIONS = {
     label: "Iskunskap: 34300 / f (default)",
     A: 34300,
     b: 1,
-    source: "Iskunskap (pimpelforum.se), coincidence of bending waves in the ice with sound in air: ≈ 34,060 / f with its values, rounded here to 34300 / f. Matches the 22 mm sample, reads ~5-15% high on thicker samples",
+    source: '<a href="https://www.pimpelforum.se/icesafe/Iskunskap.html" target="_blank" rel="noopener">Iskunskap</a>: the tone comes from bending waves in the ice meeting sound in the air. Its values give ≈ 34,060 / f, rounded here to 34300 / f. On <a href="https://github.com/jheeffer/songofice/blob/main/samples/ice-thickness-sounds.mp3" target="_blank" rel="noopener">a recording of strikes on ice of known thickness</a> (22–120 mm) it reads 3–16% high.',
   },
   "fit-samples": {
-    label: "Power-law fit to the 6 sample clips",
+    label: "Fitted to a test recording",
     A: 38578,
     b: 1.046,
-    source: "Log-log least-squares fit of the dominant peak of samples/22..120.wav",
+    source: 'Power law (38578 / f)^(1/1.046), fitted to the tones in '+'<a href="https://github.com/jheeffer/songofice/blob/main/samples/ice-thickness-sounds.mp3" target="_blank" rel="noopener">a recording of strikes on ice of known thickness</a>'+' (22–120 mm). Only one recording, of unknown ice and conditions.',
   },
 };
 

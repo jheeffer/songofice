@@ -30,12 +30,12 @@ function initSettings() {
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}
       session?.analyzer.setOptions(analyzerOptions());
       session?.aggregator.setOptions(aggregateOptions());
-      $("calSource").textContent = "Calibration source: " + CALIBRATIONS[settings.calibration].source;
+      $("calSource").innerHTML = "Source: " + CALIBRATIONS[settings.calibration].source; // static strings from calibration.js
       render(session?.reading ?? null);
       reanalyseFile(); // a file's result follows the settings right away
     });
   }
-  $("calSource").textContent = "Calibration source: " + CALIBRATIONS[settings.calibration].source;
+  $("calSource").innerHTML = "Source: " + CALIBRATIONS[settings.calibration].source; // static strings from calibration.js
 }
 
 // ---------- load settings ("Will it hold?") ----------
