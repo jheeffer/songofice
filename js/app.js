@@ -3,7 +3,7 @@ import { CALIBRATIONS, CALIBRATION_ALIASES, DEFAULT_CALIBRATION } from "./calibr
 import { MicSource, FileSource } from "./sources.js";
 import { YouTubeSource, parseYouTubeUrl, parseTime, formatTime, rangeError, tabAudioUnsupportedReason } from "./youtube.js";
 // Shown at the bottom of the page. Keep in step with VERSION in sw.js.
-const APP_VERSION = "12";
+const APP_VERSION = "13";
 import { fft, hann } from "./dsp.js";
 import { assessLoad, loadWarnings, ICE_TYPES, WATERS, RISKS, LOAD_DEFAULTS } from "./load.js";
 
@@ -395,6 +395,29 @@ async function startYouTube() {
   }
 }
 
+// ---------- example recordings (samples/) ----------
+const KARNIS = '<a href="https://www.youtube.com/watch?v=GL1VewYZyTE" target="_blank" rel="noopener">this video</a> of strikes on kärnis (clear ice)';
+const EXAMPLES = [
+  ...[22, 35, 45, 60, 80, 120].map((mm) => ({ file: `${mm}.wav`, label: `Kärnis, ${mm} mm`, source: `A ${mm} mm clip cut from ${KARNIS}.` })),
+  { file: "ice-thickness-sounds.mp3", label: "Kärnis, whole video (22–120 mm)", source: `The full sound of ${KARNIS}, several thicknesses from 22 to 120 mm. The reading follows the most recent strikes.` },
+  { file: "laser-gun-noises-from-slightly-frozen-lake.mp3", label: "\u201cLaser gun\u201d sounds, lake ice (thickness unknown)", source: 'From <a href="https://www.youtube.com/watch?v=UiCOiWRxI0I" target="_blank" rel="noopener">this video</a> of a slightly frozen lake. Thickness unknown.' },
+];
+
+async function analyseExample(ex) {
+  $("exampleSource").hidden = false; $("exampleSource").innerHTML = ex.source; // static strings above
+  $("fileName").textContent = "WAV, MP3, M4A, MP4 or anything else your browser can play.";
+  try {
+    const res = await fetch(`samples/${encodeURIComponent(ex.file)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    lastFile = new File([await res.blob()], ex.file);
+  } catch (err) {
+    $("sourceInfo").textContent = `Could not load the example (${err.message}). It needs a connection the first time.`;
+    return;
+  }
+  lastFile.displayName = ex.label;
+  analyseFile(lastFile);
+}
+
 // ---------- file ----------
 function reanalyseFile() {
   if (chosen === "file" && lastFile && !source) analyseFile(lastFile);
@@ -403,14 +426,14 @@ function reanalyseFile() {
 async function analyseFile(file) {
   stopSource();
   newSession();
-  const fs = new FileSource(file);
+  const fs = new FileSource(file), name = file.displayName || file.name;
   source = fs; setRunning(true);
-  $("sourceInfo").textContent = `Analysing ${file.name}…`;
+  $("sourceInfo").textContent = `Analysing ${name}…`;
   try {
-    const info = await fs.start(sink, { onProgress: (p) => ($("sourceInfo").textContent = `Analysing ${file.name}… ${Math.round(p * 100)}%`) });
-    $("sourceInfo").textContent = `${file.name}: ${info.duration.toFixed(1)} s at ${info.sampleRate} Hz, ${events.filter((e) => e.accepted).length} strikes.`;
+    const info = await fs.start(sink, { onProgress: (p) => ($("sourceInfo").textContent = `Analysing ${name}… ${Math.round(p * 100)}%`) });
+    $("sourceInfo").textContent = `${name}: ${info.duration.toFixed(1)} s at ${info.sampleRate} Hz, ${events.filter((e) => e.accepted).length} strikes.`;
   } catch (err) {
-    $("sourceInfo").textContent = `Could not decode ${file.name} (${err.name}). Try a WAV, MP3, M4A or MP4 with an audio track.`;
+    $("sourceInfo").textContent = `Could not decode ${name} (${err.name}). Try a WAV, MP3, M4A or MP4 with an audio track.`;
   }
   if (source === fs) { source = null; setRunning(false); }
   render(session.reading);
@@ -428,8 +451,16 @@ function initSources() {
     const f = e.target.files[0];
     if (!f) return;
     lastFile = f; $("fileName").textContent = f.name; e.target.value = "";
+    $("example").value = ""; $("exampleSource").hidden = true;
     chooseSource("file");
     analyseFile(f); // picking a file is the intent to analyse it
+  });
+  for (const [i, ex] of EXAMPLES.entries()) $("example").add(new Option(ex.label, i));
+  $("example").addEventListener("change", (e) => {
+    const ex = EXAMPLES[e.target.value];
+    if (!ex) return;
+    chooseSource("file");
+    analyseExample(ex);
   });
   // A ?t= in the link fills the start time, unless one was typed.
   $("ytUrl").addEventListener("change", () => {

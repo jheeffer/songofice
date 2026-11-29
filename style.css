@@ -107,3 +107,6 @@ details input { width: 6rem; }
 .notice p { margin: .3rem 0; } .notice ul { margin: .2rem 0 .3rem; padding-left: 1.1rem; display: grid; gap: 4px; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 #debugInfo { white-space: pre-wrap; word-break: break-all; }
+.example { margin-top: 12px; }
+.example label { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.example select { width: 100%; }
