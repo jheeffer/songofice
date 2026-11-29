@@ -1,6 +1,6 @@
 // End-to-end check in headless Chromium, with a recording played as the "microphone".
 // Exercises getUserMedia constraints, the AudioWorklet path, file input and the service worker.
-// Usage: serve app/ on http://127.0.0.1:8123 (e.g. `python3 -m http.server 8123 -d app`), then
+// Usage: serve the repo root on http://127.0.0.1:8123 (e.g. `python3 -m http.server 8123`), then
 //   node test/browser-mic.cjs path/to/mono-48k.wav [screenshot-dir]
 // Needs the `playwright` package and a Chromium it can launch.
 const { chromium } = require("playwright");
