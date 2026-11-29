@@ -36,8 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      # Only what the browser loads (samples are the example recordings), not tests or package.json.
-      - run: mkdir _site && cp -r index.html style.css sw.js manifest.webmanifest js icons samples _site/
+      # Only what the browser loads: not tests, samples or package.json.
+      - run: mkdir _site && cp -r index.html style.css sw.js manifest.webmanifest js icons _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
