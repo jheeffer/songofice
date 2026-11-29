@@ -25,6 +25,27 @@ How the files above were labelled (checked 2026-11-29):
 
 In frames sampled every second, `UiCOiWRxI0I` shows no on-screen text or measurement.
 
+## `romeyn2023/`: 150 labelled strike clips (CC0)
+
+Cut from 8 of the FLAC files of the Romeyn 2023 dataset (section A below), https://doi.org/10.18710/C2ONEX, licence CC0 1.0.
+Credit: Romeyn, Rowan, 2023, "Replication Data for Microphone recording of flexural waves for estimation of lake ice
+thickness", DataverseNO.
+
+- One clip per event in the dataset's `MergedEventTable.txt`, for every hammer, jump and skating event in these files with
+  the microphone on the ice. Each clip runs from the event's start time minus 0.3 s to its end time plus 0.3 s.
+  The audio is mono, 44.1 kHz, 16-bit FLAC, downmixed from the 24-bit stereo original.
+- The file name is `<lake>_<drilled mm at microphone>_<original file>_<source>_e<EventID>.flac`.
+  `romeyn2023/manifest.csv` has, per clip, the original file, clip and event times, source type, drilled thickness at
+  the microphone and at the source, water depth, air temperature, microphone height, and the frequency the author measured.
+- Contents: Langvannet 22 and 22.5 cm (55 hammer, 57 jump), Storvatnet 18 cm (12 hammer, 20 skating),
+  Kråkskarvatnet 25.5 cm (6 hammer). The Storvatnet and Kråkskarvatnet hammer events are 8–10 s windows that hold several
+  strikes each. Kråkskarvatnet ice is layered (see section A).
+- Icequakes are left out because their source position is unknown. The original FLAC files (123 MB) are not committed.
+- First run of the app's analyser on these clips (2026-11-29, default settings): it reads far too thin on most of them.
+  For example, Langvannet hammer clips give a median of about 400 Hz (about 80–110 mm), and jumps give about 2 kHz, while
+  the author's frequency is about 130 Hz. A spectrum of one Langvannet hammer clip has its strongest peak at 132 Hz,
+  about 11 dB above anything between 200 and 600 Hz. So the tone is in the audio, and the analyser is not picking it.
+
 ## How the YouTube clips were checked
 
 For each YouTube clip we read the title and description, and stepped through frames in a browser: every 1–7 s, then
