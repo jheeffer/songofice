@@ -21,7 +21,7 @@ export const CALIBRATIONS = {
     label: "Iskunskap: 34300 / f (default)",
     A: 34300,
     b: 1,
-    source: "Iskunskap's coincidence theory (≈ 34,060 / f with its values; 34300 kept from the original prototype). Matches the 22 mm clip, reads ~5-15% high on thicker clips",
+    source: "Iskunskap (pimpelforum.se), coincidence of bending waves in the ice with sound in air: ≈ 34,060 / f with its values, rounded here to 34300 / f. Matches the 22 mm sample, reads ~5-15% high on thicker samples",
   },
   "fit-samples": {
     label: "Power-law fit to the 6 sample clips",
