@@ -103,7 +103,7 @@ The labelled clips in `samples/` are cut from the audio of [this video](https://
 | 60.wav | 60 mm | 65 mm | 60 mm | 529 Hz |
 | 80.wav | 80 mm | 93 mm | 85 mm | 369 Hz |
 | 120.wav | 120 mm | 124 mm | 112 mm | 277 Hz |
-| laser-gun-noises... | none | 55 mm | 51 mm | 627 Hz |
+| laser-gun-noises... ([video](https://www.youtube.com/watch?v=UiCOiWRxI0I)) | none | 55 mm | 51 mm | 627 Hz |
 
 All readings are "steady". The default reads 3-16% high on these clips.
 
