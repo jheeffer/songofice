@@ -93,6 +93,8 @@ The main result is the capacity k·h² in kg. Next to it a Yes / No icon compare
 
 ## Results on the bundled samples
 
+The labelled clips in `samples/` are cut from the audio of [this video](https://www.youtube.com/watch?v=GL1VewYZyTE) of strikes on kärnis (clear ice) of known thickness; see [samples/README.md](samples/README.md).
+
 | File | Label | Default (34300 / f) | Fitted power law | Tone |
 | --- | --- | --- | --- | --- |
 | 22.wav | 22 mm | 24 mm | 23 mm | 1456 Hz |
@@ -121,8 +123,9 @@ fit. 34300 matches the 22 mm clip almost exactly.
   relation can be trusted, and its E was tuned to fit, so this is a plausible
   model, not a validated one. The alternative `f = 38578 * t^-1.046` is a
   least-squares fit to six clips cut from one recording
-  (`samples/ice-thickness-sounds.mp3`). Unknown: where it was recorded, ice
-  type, temperature, how the ice was struck, how far the mic was from the strike.
+  (`samples/ice-thickness-sounds.mp3`, from [this video](https://www.youtube.com/watch?v=GL1VewYZyTE), on kärnis,
+  i.e. clear ice). Unknown: where it was recorded, temperature, how the ice was
+  struck, how far the mic was from the strike. White or snow ice may sound different.
 - **Every threshold marked `GUESS` in `js/analyzer.js`** (onset 12 dB, SNR 15 dB,
   prominence 8 dB, agreement 40%, 4 s window). Tuned by eye on the samples, not
   on field data.
