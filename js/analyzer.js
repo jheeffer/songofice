@@ -7,8 +7,9 @@
 // Pipeline per hop (default 512 samples):
 //   high-pass -> hop RMS -> local background (min over last 0.5 s) -> onset
 //   when RMS jumps onsetDb above it -> collect samples until the sound decays,
-//   a new onset arrives, or maxEventSec -> Welch spectrum of the event -> strongest peak in
-//   [fMin, fMax] -> gate on SNR and peak prominence -> thickness.
+//   a new onset arrives, or maxEventSec -> Welch spectrum of the event, minus the spectrum of the
+//   recent background -> tone = best peak in [fMin, fMax] (see findPeak) -> gate on SNR and
+//   peak prominence -> thickness.
 //
 // Thresholds marked GUESS were picked by listening to the sample clips, not
 // tuned on field data.
@@ -41,6 +42,9 @@ export const DEFAULTS = {
   minStrikeProminenceDb: 6, // GUESS: the strike's own spectrum must have some tonal peak.
   frame: 4096,
   nfft: 16384,
+  backgroundSec: 2,    // spectrum of the last this-many seconds of non-event audio is subtracted
+                       // from each event's spectrum, so steady noise (wind, hum, a 130 Hz rumble)
+                       // can't be picked as the tone. Checked on the labelled clips, see README.
   calibration: CALIBRATIONS[DEFAULT_CALIBRATION],
 };
 
@@ -56,6 +60,7 @@ export class IceAnalyzer {
     this.history = [];          // recent hop levels (dB) for the background estimate
     this.time = 0;              // seconds of audio consumed
     this.levelDb = -Infinity;   // last hop level, for meters
+    this.quiet = [];            // recent non-event hops, for the background spectrum
   }
 
   setOptions(options) { this.o = { ...this.o, ...options }; }
@@ -131,6 +136,11 @@ export class IceAnalyzer {
     } else if (!silent && this.history.length > warmHops && level >= floor + o.onsetDb) {
       this.#start(x, level, floor, hopSec);
     } else {
+      if (!silent) {
+        this.quiet.push(x.slice());
+        const q = Math.max(1, Math.round((o.backgroundSec * this.sampleRate) / x.length));
+        while (this.quiet.length > q) this.quiet.shift();
+      }
       this.preRoll.push(x.slice());
       const n = Math.max(1, Math.ceil((o.preRollSec * this.sampleRate) / x.length));
       while (this.preRoll.length > n) this.preRoll.shift();
@@ -155,6 +165,13 @@ export class IceAnalyzer {
 
     const frame = Math.min(o.frame, 1 << Math.floor(Math.log2(Math.max(256, n))));
     const power = welchPower(samples, frame, o.nfft);
+    // Subtract the background spectrum: what the event adds on top of the steady noise.
+    if (this.quiet.length * this.o.hop >= frame) {
+      const q = new Float32Array(this.quiet.length * this.o.hop);
+      this.quiet.forEach((c, i) => q.set(c, i * this.o.hop));
+      const bg = welchPower(q, frame, o.nfft);
+      for (let k = 0; k < power.length; k++) power[k] = Math.max(power[k] - bg[k], power[k] * 1e-3);
+    }
     const peak = findPeak(power, this.sampleRate, o.nfft, o.fMin, o.fMax);
     const snrDb = ev.maxDb - ev.floorDb;
     const reasons = [];

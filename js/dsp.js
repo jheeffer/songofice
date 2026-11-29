@@ -65,34 +65,48 @@ export function welchPower(x, frame, nfft) {
 }
 
 /**
- * Most prominent tonal peak between fMin and fMax.
+ * The ice tone: the loudest tonal peak between fMin and fMax.
  *
- * Each local maximum is scored by how far it stands above the median dB level
- * of the surrounding one-octave window (half an octave either side, skipping
- * +-6% around the peak itself). Picking the
- * highest *local* prominence rather than the loudest bin stops low-frequency
- * thumps, wind and handling noise (a spectrum that just rises toward fMin) from
- * winning. The winner is refined by parabolic interpolation on the dB spectrum.
+ * Each local maximum is scored by its prominence: how far it stands above the
+ * median dB level of the surrounding one-octave window (half an octave either
+ * side, skipping +-6% around the peak itself). Among the peaks with at least
+ * `minProminenceDb` of prominence, the loudest one wins; if none qualifies, the
+ * most prominent one is returned (and its low prominence fails the callers' gates).
+ *
+ * Why the loudest and not the most prominent: on recordings with a drilled
+ * thickness (samples/romeyn2023, 18-25 cm lake ice) the ice tone is usually the
+ * loudest peak by 10-20 dB, while the most prominent peak was often a weaker,
+ * narrow component (hammer ring, a click, 2 kHz rattle on jumps). Picking by
+ * prominence found the labelled tone in 56% of those clips, and by loudness in 92%.
+ * The prominence floor still stops a spectrum that merely rises toward fMin
+ * (thumps, wind, handling noise) from winning, because a slope has no prominent
+ * local maximum. The winner is refined by parabolic interpolation on the dB spectrum.
  */
-export function findPeak(power, sampleRate, nfft, fMin, fMax) {
+export function findPeak(power, sampleRate, nfft, fMin, fMax, minProminenceDb = PEAK_MIN_PROMINENCE_DB) {
   const binHz = sampleRate / nfft;
   const n = power.length;
   const db = new Float64Array(n);
   for (let k = 0; k < n; k++) db[k] = 10 * Math.log10(power[k] + 1e-20);
   const k0 = Math.max(2, Math.ceil(fMin / binHz));
   const k1 = Math.min(n - 2, Math.floor(fMax / binHz));
-  let best = -1, bestProm = -Infinity;
+  let loud = -1, loudProm = 0, prom = -1, bestProm = -Infinity;
   for (let k = k0; k <= k1; k++) {
     if (!(db[k] >= db[k - 1] && db[k] > db[k + 1])) continue;
-    const prom = db[k] - localBackground(db, k);
-    if (prom > bestProm) { bestProm = prom; best = k; }
+    const p = db[k] - localBackground(db, k);
+    if (p > bestProm) { bestProm = p; prom = k; }
+    if (p >= minProminenceDb && (loud < 0 || p + PEAK_LEVEL_WEIGHT * db[k] > loudProm + PEAK_LEVEL_WEIGHT * db[loud])) { loud = k; loudProm = p; }
   }
+  const best = loud >= 0 ? loud : prom;
   if (best < 0) return { frequency: NaN, peakDb: -Infinity, prominenceDb: 0 };
   const a = db[best - 1], b = db[best], c = db[best + 1];
   const denom = a - 2 * b + c;
   const delta = denom !== 0 ? Math.max(-0.5, Math.min(0.5, (0.5 * (a - c)) / denom)) : 0;
-  return { frequency: (best + delta) * binHz, peakDb: b, prominenceDb: bestProm };
+  return { frequency: (best + delta) * binHz, peakDb: b, prominenceDb: loud >= 0 ? loudProm : bestProm };
 }
+
+/** GUESS, checked on samples/romeyn2023 and the kärnis clips: see test/labelled-clips.mjs. */
+export const PEAK_MIN_PROMINENCE_DB = 4;
+export const PEAK_LEVEL_WEIGHT = 0.7;   // GUESS-ish: 0.7 kept all six kärnis clips right; 1.0 (pure loudness) lost 80.wav to a 130 Hz rumble.
 
 function localBackground(db, k) {
   const lo = Math.max(1, Math.floor(k / Math.SQRT2)), hi = Math.min(db.length - 1, Math.ceil(k * Math.SQRT2));
@@ -121,6 +135,28 @@ export class HighPass {
     }
     return output;
   }
+}
+
+/**
+ * The quietest stretch of `sec` seconds in a recording, to pad a file with.
+ * Padding with digital silence made the background -90 dBFS, so the file's own
+ * steady noise looked like a loud "strike" at its first and last sample, and
+ * there was no noise spectrum to subtract. Padding with the file's own quietest
+ * stretch keeps the background realistic while a strike right at the start is
+ * still detected. Files shorter than twice `sec` are padded with silence.
+ */
+export function quietPad(pcm, sampleRate, sec) {
+  const n = Math.round(sec * sampleRate);
+  const w = n;
+  if (pcm.length < 2 * n) return new Float32Array(n);
+  const step = Math.max(1, Math.round(0.01 * sampleRate));
+  let best = 0, bestE = Infinity;
+  for (let s = 0; s + w <= pcm.length; s += step) {
+    let e = 0;
+    for (let i = s; i < s + w; i += 4) e += pcm[i] * pcm[i];
+    if (e < bestE) { bestE = e; best = s; }
+  }
+  return pcm.slice(best, best + w);
 }
 
 export const dbfs = (rms) => 20 * Math.log10(Math.max(rms, 1e-9));

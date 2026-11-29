@@ -1,3 +1,4 @@
+import { quietPad } from "./dsp.js";
 // Audio sources. Every source delivers mono Float32 PCM chunks to a sink:
 //   sink.begin(sampleRate)   once, before the first chunk
 //   sink.push(Float32Array)  any chunk length
@@ -76,8 +77,9 @@ export class FileSource {
 
   /**
    * Decode the whole file, then feed it faster than real time.
-   * Leading/trailing silence pads let clips that start right on a strike be
-   * detected (the onset detector needs some background first).
+   * Leading/trailing pads let clips that start right on a strike be detected
+   * (the onset detector needs some background first). The pad is the file's own
+   * quietest stretch, not silence: see quietPad in dsp.js.
    */
   async start(sink, { padSec = 0.3, onProgress } = {}) {
     const ctx = await audioContext();
@@ -88,7 +90,7 @@ export class FileSource {
       const d = audio.getChannelData(c);
       for (let i = 0; i < d.length; i++) pcm[i] += d[i] / audio.numberOfChannels;
     }
-    const sr = audio.sampleRate, chunk = 2048, pad = new Float32Array(Math.round(padSec * sr));
+    const sr = audio.sampleRate, chunk = 2048, pad = quietPad(pcm, sr, padSec);
     sink.begin(sr);
     sink.push(pad);
     for (let i = 0; i < pcm.length && !this.stopped; i += chunk) {
