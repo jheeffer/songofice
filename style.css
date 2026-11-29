@@ -109,4 +109,4 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 #debugInfo { white-space: pre-wrap; word-break: break-all; }
 .example { margin-top: 12px; }
 .example label { display: flex; flex-direction: column; gap: 4px; width: 100%; }
-.example select { width: 100%; font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .4rem; }
+.example select { width: 100%; }
