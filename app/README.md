@@ -28,8 +28,8 @@ node test/browser-mic.cjs some.wav   # headless Chromium, the wav played as the 
 
 ## Why a PWA (and not Flutter)
 
-- The prototype is already Web Audio. A PWA keeps that and runs on Android,
-  iOS, Windows, macOS and Linux from one codebase with nothing to install.
+- A PWA runs on Android, iOS, Windows, macOS and Linux from one codebase with
+  nothing to install.
 - What the app needs (raw mic PCM, AudioWorklet, decoding audio and video
   files) is in the browser. In Flutter, raw PCM capture and file decoding come
   from third-party plugins per platform, and Flutter web runs on Web Audio anyway.
@@ -68,19 +68,16 @@ provisional.
 The mic runs through an `AudioWorkletNode` (`js/capture-worklet.js`) into the
 same `IceSession` a file uses, so mic and file readings are directly comparable.
 
-## Changes from the prototype (`../index.html`)
+## Design choices
 
-| Prototype | Now |
-| --- | --- |
-| `ScriptProcessorNode` (deprecated) | `AudioWorklet` |
-| Default `getUserMedia`: echo cancellation, noise suppression, auto gain on | All three requested off; applied values shown |
-| Mic routed to the speakers (feedback risk) | Muted; nothing is played |
-| Running mean of every pitch frame | Strike detection, per-strike SNR gate, multi-strike agreement, confidence |
-| Pitches under 170 Hz dropped (caps at ~200 mm) | 100-3000 Hz, adjustable (~13-330 mm) |
-| Labelled "cm", value was mm | mm |
-| `34300 / f` | Same `34300 / f` by default; a power-law fit `(38578 / f)^(1/1.046)` is selectable in Settings |
-| Load estimate `6 * t_cm^2` kg | "Will it hold?": k·h² with sourced k and minimum thicknesses, see below |
-| aubiojs from unpkg, unpinned | No dependencies |
+- `AudioWorklet` capture (not the deprecated `ScriptProcessorNode`).
+- Echo cancellation, noise suppression and auto gain are requested off; the values the browser applied are shown.
+- The mic is never played back, so there is no feedback.
+- Strike detection with a per-strike SNR gate, multi-strike agreement and a confidence value, instead of averaging every pitch frame.
+- Tones 100-3000 Hz by default, adjustable (~13-330 mm).
+- Thickness `34300 / f` mm by default ("Iskunskap", see below); a power-law fit `(38578 / f)^(1/1.046)` is selectable in Settings.
+- "Will it hold?": k·h² with sourced k and minimum thicknesses, see below.
+- No dependencies.
 
 ## "Will it hold?" (load estimate)
 
@@ -110,16 +107,22 @@ All readings are "steady". The default reads 3-16% high on these clips.
 
 **This is not validation.** The calibration was fitted on these same six clips,
 so its column only shows the detector finds the same peaks that went into the
-fit. The prototype's 34300 was most likely set from the 22 mm clip alone.
+fit. 34300 matches the 22 mm clip almost exactly.
 
 ## What is a guess
 
-- **The calibration.** `34300 / f` (default) matches the 22 mm clip; the
-  alternative `f = 38578 * t^-1.046` is a least-squares fit to six
-  clips cut from one recording (`samples/ice-thickness-sounds.mp3`). Unknown:
-  where it was recorded, ice type, temperature, how the ice was struck, how far
-  the mic was from the strike. I don't have a verified physical model linking
-  this tone to thickness; the relation here is purely empirical.
+- **The calibration.** `34300 / f` (default, "Iskunskap") matches the 22 mm clip.
+  [Iskunskap](https://www.pimpelforum.se/icesafe/Iskunskap.html) (section 4) explains the
+  tone as coincidence between bending waves in the ice and sound in air,
+  f·h = c²/2π · √(12ρ(1−ν²)/E). With its values (c 330 m/s, ρ ≈ 990 kg/m³, ν ≈ 0.3,
+  apparent E 2.8 GPa that it fitted to two measurements) that gives ≈ 34,060 / f, 0.7% below
+  34300. The site gives the inputs and a graph, not this constant; the arithmetic is mine.
+  Iskunskap itself says measurements on different ice are needed before the
+  relation can be trusted, and its E was tuned to fit, so this is a plausible
+  model, not a validated one. The alternative `f = 38578 * t^-1.046` is a
+  least-squares fit to six clips cut from one recording
+  (`samples/ice-thickness-sounds.mp3`). Unknown: where it was recorded, ice
+  type, temperature, how the ice was struck, how far the mic was from the strike.
 - **Every threshold marked `GUESS` in `js/analyzer.js`** (onset 12 dB, SNR 15 dB,
   prominence 8 dB, agreement 40%, 4 s window). Tuned by eye on the samples, not
   on field data.
