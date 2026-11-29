@@ -52,12 +52,19 @@ source (mic | file | YouTube via tab audio)          js/sources.js, js/youtube.j
          -> strike onset when a hop jumps 12 dB above background
          -> strike ends on decay, a new onset, or 1 s
          -> reject if SNR < 15 dB, peak below -45 dBFS ("Sensitivity"), shorter than 60 ms, or no tonal peak
-         -> Welch spectrum of the strike, most locally prominent peak in 100-3000 Hz
+         -> Welch spectrum of the strike, minus the background spectrum (last 2 s without strikes)
+         -> tone = best peak in 100-3000 Hz: prominence >= 4 dB, highest prominence + 0.7 x level
        ReadingAggregator: sum normalised spectra of strikes from the last 4 s
-         -> most prominent peak = the reading
+         -> best peak (same rule) = the reading
          -> "steady" only with >= 3 strikes, >= 8 dB prominence, >= 40% of strikes agreeing (within 8%)
   -> thickness = (A / f)^(1/b)                         js/calibration.js
 ```
+
+**Prominence** is how far a spectral peak stands above its surroundings: the peak's level in dB minus the median
+level of the spectrum from half an octave below to half an octave above it (leaving out the peak itself). A peak of
+8 dB prominence is about 2.5 times the amplitude of the spectrum around it. A broad thump or noise has little
+prominence; a ringing tone has a lot. The app requires some prominence before it treats a peak as a tone, and then
+prefers the loudest of those peaks (`findPeak` in `js/dsp.js`).
 
 Why several strikes: on the sample clips only about 60% of single strikes put
 their strongest peak on the ice's tone; the rest land on the impact thump, a

@@ -63,7 +63,9 @@ Per-point f·h (Hz·mm) and the fitted model's thickness error:
 Before these changes, the app read the drilled Tromsø clips at about 400 Hz (hammer) and about 2 kHz (jumps), while
 their tone is about 130 Hz. Three changes, all in `js/dsp.js` and `js/analyzer.js`:
 
-1. **Peak choice.** The app picked the *most prominent* spectral peak, the one standing highest above its own octave.
+1. **Peak choice.** A peak's *prominence* is its level in dB minus the median level of the spectrum within half an
+   octave either side of it, leaving out the peak itself: how far it sticks out of its surroundings. The app picked
+   the *most prominent* spectral peak.
    On the Tromsø clips that was often a weak, narrow component such as hammer ring or rattle, while the ice tone was
    10–20 dB louder. Now each peak with at least 4 dB of prominence is scored as prominence + 0.7 × level, and the best
    score wins. Pure loudness (weight 1) found the tone in 92% of whole clips, but lost a kärnis clip to a steady 130 Hz
