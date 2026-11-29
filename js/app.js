@@ -3,7 +3,7 @@ import { CALIBRATIONS, CALIBRATION_ALIASES, DEFAULT_CALIBRATION } from "./calibr
 import { MicSource, FileSource } from "./sources.js";
 import { YouTubeSource, parseYouTubeUrl, parseTime, formatTime, rangeError, tabAudioUnsupportedReason } from "./youtube.js";
 // Shown at the bottom of the page. Keep in step with VERSION in sw.js.
-const APP_VERSION = "12";
+const APP_VERSION = "13";
 import { fft, hann } from "./dsp.js";
 import { assessLoad, loadWarnings, ICE_TYPES, WATERS, RISKS, LOAD_DEFAULTS } from "./load.js";
 
@@ -319,12 +319,20 @@ function setRunning(on) {
 }
 const LISTEN_LABEL = { mic: "Listen", file: "Listen", youtube: "Listen to video" };
 
+// The status line under the source picker belongs to one source; switching shows that source's own line.
+const sourceInfo = { mic: "", file: "", youtube: "" };
+function setInfo(kind, text) {
+  sourceInfo[kind] = text;
+  if (chosen === kind) $("sourceInfo").textContent = text;
+}
+
 function chooseSource(kind) {
   if (source && source.kind !== kind) stopSource();
   chosen = kind;
   try { localStorage.setItem(SOURCE_KEY, kind); } catch {}
   for (const r of document.querySelectorAll('input[name="source"]')) r.checked = r.value === kind;
   for (const el of document.querySelectorAll("[data-source]")) el.hidden = el.dataset.source !== kind;
+  $("sourceInfo").textContent = sourceInfo[kind] ?? "";
   const blocked = kind === "youtube" ? tabAudioUnsupportedReason() : null;
   $("listen").disabled = !!blocked;
   $("listen").hidden = kind === "file"; // choosing a file analyses it right away
@@ -346,12 +354,12 @@ async function startMic() {
     const s = await mic.start(sink);
     const flags = ["echoCancellation", "noiseSuppression", "autoGainControl"]
       .map((k) => `${k.replace(/[A-Z]/g, (c) => " " + c.toLowerCase())}: ${s[k] === undefined ? "unknown" : s[k] ? "ON" : "off"}`);
-    $("sourceInfo").textContent = `Microphone at ${sampleRate} Hz. ${flags.join(", ")}.` +
-      (s.echoCancellation || s.noiseSuppression || s.autoGainControl ? " This browser ignored the request for raw audio; readings may suffer." : "");
+    setInfo("mic", `Microphone at ${sampleRate} Hz. ${flags.join(", ")}.` +
+      (s.echoCancellation || s.noiseSuppression || s.autoGainControl ? " This browser ignored the request for raw audio; readings may suffer." : ""));
     render(session.reading);
   } catch (err) {
     source = null; setRunning(false);
-    $("sourceInfo").textContent = `Microphone unavailable: ${err.name}: ${err.message}`;
+    setInfo("mic", `Microphone unavailable: ${err.name}: ${err.message}`);
   }
 }
 
@@ -368,7 +376,7 @@ function ytFields() {
 
 async function startYouTube() {
   const { parsed, startSec, endSec } = ytFields();
-  const info = (t) => ($("sourceInfo").textContent = t);
+  const info = (t) => setInfo("youtube", t);
   if (!parsed) return info("Paste a YouTube link, for example https://youtu.be/VIDEO_ID?t=90");
   const err = rangeError(startSec, endSec);
   if (err) return info(err);
@@ -405,12 +413,12 @@ async function analyseFile(file) {
   newSession();
   const fs = new FileSource(file);
   source = fs; setRunning(true);
-  $("sourceInfo").textContent = `Analysing ${file.name}…`;
+  setInfo("file", `Analysing ${file.name}…`);
   try {
-    const info = await fs.start(sink, { onProgress: (p) => ($("sourceInfo").textContent = `Analysing ${file.name}… ${Math.round(p * 100)}%`) });
-    $("sourceInfo").textContent = `${file.name}: ${info.duration.toFixed(1)} s at ${info.sampleRate} Hz, ${events.filter((e) => e.accepted).length} strikes.`;
+    const info = await fs.start(sink, { onProgress: (p) => setInfo("file", `Analysing ${file.name}… ${Math.round(p * 100)}%`) });
+    setInfo("file", `${file.name}: ${info.duration.toFixed(1)} s at ${info.sampleRate} Hz, ${events.filter((e) => e.accepted).length} strikes.`);
   } catch (err) {
-    $("sourceInfo").textContent = `Could not decode ${file.name} (${err.name}). Try a WAV, MP3, M4A or MP4 with an audio track.`;
+    setInfo("file", `Could not decode ${file.name} (${err.name}). Try a WAV, MP3, M4A or MP4 with an audio track.`);
   }
   if (source === fs) { source = null; setRunning(false); }
   render(session.reading);
