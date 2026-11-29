@@ -25,26 +25,88 @@ How the files above were labelled (checked 2026-11-29):
 
 In frames sampled every second, `UiCOiWRxI0I` shows no on-screen text or measurement.
 
-## `romeyn2023/`: 150 labelled strike clips (CC0)
+## `romeyn2023/`: 349 labelled clips (CC0)
 
-Cut from 8 of the FLAC files of the Romeyn 2023 dataset (section A below), https://doi.org/10.18710/C2ONEX, licence CC0 1.0.
+Cut from 17 of the FLAC files of the Romeyn 2023 dataset (section A below), https://doi.org/10.18710/C2ONEX, licence CC0 1.0.
 Credit: Romeyn, Rowan, 2023, "Replication Data for Microphone recording of flexural waves for estimation of lake ice
 thickness", DataverseNO.
 
-- One clip per event in the dataset's `MergedEventTable.txt`, for every hammer, jump and skating event in these files with
-  the microphone on the ice. Each clip runs from the event's start time minus 0.3 s to its end time plus 0.3 s.
+- One clip per event in the dataset's `MergedEventTable.txt`: every hammer, jump and skating event that has a drilled
+  thickness at the microphone. Each clip runs from the event's start time minus 0.3 s to its end time plus 0.3 s.
   The audio is mono, 44.1 kHz, 16-bit FLAC, downmixed from the 24-bit stereo original.
 - The file name is `<lake>_<drilled mm at microphone>_<original file>_<source>_e<EventID>.flac`.
-  `romeyn2023/manifest.csv` has, per clip, the original file, clip and event times, source type, drilled thickness at
-  the microphone and at the source, water depth, air temperature, microphone height, and the frequency the author measured.
-- Contents: Langvannet 22 and 22.5 cm (55 hammer, 57 jump), Storvatnet 18 cm (12 hammer, 20 skating),
-  Kråkskarvatnet 25.5 cm (6 hammer). The Storvatnet and Kråkskarvatnet hammer events are 8–10 s windows that hold several
-  strikes each. Kråkskarvatnet ice is layered (see section A).
-- Icequakes are left out because their source position is unknown. The original FLAC files (123 MB) are not committed.
-- First run of the app's analyser on these clips (2026-11-29, default settings): it reads far too thin on most of them.
-  For example, Langvannet hammer clips give a median of about 400 Hz (about 80–110 mm), and jumps give about 2 kHz, while
-  the author's frequency is about 130 Hz. A spectrum of one Langvannet hammer clip has its strongest peak at 132 Hz,
-  about 11 dB above anything between 200 and 600 Hz. So the tone is in the audio, and the analyser is not picking it.
+  `romeyn2023/manifest.csv` has, per clip: the original file; clip and event times; source type; microphone position
+  (`ice` = resting on the ice, `land` = on the shore); drilled thickness at the microphone and at the source; water depth;
+  air temperature; microphone height; the frequency the author measured; and the ice type from the dataset readme.
+- Contents:
+
+  | Lake | Drilled | Ice type | Mic on ice | Mic on land |
+  | --- | --- | --- | --- | --- |
+  | Langvannet | 220 mm | clear columnar | 55 hammer, 50 jump | 28 hammer, 19 jump |
+  | Langvannet | 225 mm | clear columnar | 64 hammer, 65 jump | none |
+  | Storvatnet | 180 mm | not described | 20 hammer, 20 skating | 7 hammer, 15 skating |
+  | Kråkskarvatnet | 255 mm | layered, with water lenses | 6 hammer | none |
+
+  The Storvatnet and Kråkskarvatnet hammer events are 8–10 s windows that hold several strikes each.
+- Icequakes are left out because their source position is unknown. The original FLAC files (about 300 MB for 17 files)
+  are not committed.
+- First run of the app's analyser on the first 150 of these clips (2026-11-29, default settings): it reads far too thin on
+  most of them. For example, Langvannet hammer clips give a median of about 400 Hz (about 80–110 mm), and jumps give about
+  2 kHz, while the author's frequency is about 130 Hz. A spectrum of one Langvannet hammer clip has its strongest peak at
+  132 Hz, about 11 dB above anything between 200 and 600 Hz. So the tone is in the audio, and the analyser is not picking it.
+
+## `external/`: clips from YouTube and Freesound (not openly licensed)
+
+Committed at Jasper's request (2026-11-29). These are copyrighted: standard YouTube licence, and a Freesound upload whose
+uploader forbids redistribution. They are not deployed to the site; the Pages workflow copies only the app files.
+YouTube audio was fetched with yt-dlp 2026.11.23 (best audio stream, Opus) and cut without re-encoding.
+
+| File | Label | Ice type | How labelled | Grade |
+| --- | --- | --- | --- | --- |
+| `natgeo_45mm_v3O9vNi-dkA_0050-0090_gauge-scene.opus` | 45 mm | black ice, 2–2.5 days old | Gauge reading on camera at about 1:20 ("Forty...five millimeters") | B |
+| `natgeo_45mm_v3O9vNi-dkA_0000-0252_full.opus` | 45 mm at one spot | as above | Whole video without the outro; skating scenes from several places on the lake | B− |
+| `hiidenvesi_78mm-caption_…_0142-0158_a1-440Hz.opus` | 78 mm (caption) | not stated; recorded 29 March | Caption "a1 = 440 Hz = 7,8 cm jäätä", 1:42–1:58 | C, probably derived from pitch |
+| `hiidenvesi_70mm-caption_…_0219-0228_b1-466Hz.opus` | 70 mm (caption) | as above | Caption "b1 = 466 Hz = 7,0 cm", 2:19–2:28 | C |
+| `hiidenvesi_68mm-caption_…_0236-0241_h1-493Hz.opus` | 68 mm (caption) | as above | Caption "h1 = 493 Hz = 6,8 cm", 2:36–2:41 | C |
+| `hiidenvesi_66mm-caption_…_0245-0250_c2-523Hz.opus` | 66 mm (caption) | as above | Caption "c2 = 523 Hz = 6,6 cm", 2:45–2:50 | C |
+| `klankbeeld_60-80mm-approx_freesound378200.mp3` | "about 6-8cm" | natural ice on a small lake, type not stated | Uploader's description; whole 3:42 recording (Freesound HQ preview MP3, not the original WAV) | C |
+
+The caption windows were found by scanning the frames every second for caption text. The Hiidenvesi clips are group
+skating, not single strikes. The kärnis clips and the laser-gun recording at the top of this file were already in the
+repository and were not downloaded again.
+
+## Ice type and the sound-to-thickness relationship
+
+Why it matters, in theory: the coincidence frequency of a thin plate is f_c = (c² / 2π h) · √(12 ρ (1 − ν²) / E), where
+c is the speed of sound in air. This is the standard result for bending waves in a plate. Iskunskap's model is this formula, and Lundmark's paper is
+built on the same infinite-plate coincidence idea. So the constant in `k / f` scales as √(ρ / E). Halving the effective Young's modulus E raises f · h by √2, about
+41%; that is our arithmetic. The Romeyn dataset description says the ice's Young's modulus is constrained by "physical
+observation of ice type or drilled thickness", so its author also treats ice type as a factor.
+
+What changes with ice type. These points are our interpretation; none of these sources quantifies them:
+
+- **Clear (black, columnar) ice versus white or snow ice:** white ice has air bubbles, which lowers both E and ρ. Its E
+  is generally reported as lower (we have not sourced a figure), which would shift its tone relative to clear ice of the same thickness. We have no
+  labelled white-ice recording to measure the size of that shift.
+- **Layered ice** (a thin crust over water lenses, as at Kråkskarvatnet, or snow ice on top of clear ice): the stiffest
+  continuous layer dominates the bending, so a drill-through thickness can overstate the "acoustic" thickness.
+- **Temperature and age:** the Iskunskap model tunes E to fit, and Lundmark notes that spring ice behaves differently. The
+  Hiidenvesi recording is from 29 March.
+- **Water underneath:** Iskunskap notes that water loading raises f_c. Langvannet hole 1 had only 10 cm of water under the
+  ice, against 176–278 cm at holes 2–6; the depths are in the manifest.
+
+Ice type per source:
+
+| Source | Ice type | Source of that statement |
+| --- | --- | --- |
+| Kärnis clips (`GL1VewYZyTE`) | 2.2–4.5 cm and 12 cm scenes look like clear ice; the 6.0 cm scene has a frosted surface and the 8.0 cm scene is snow-dusted | our reading of the frames |
+| Langvannet | "Clear columnar ice with closed cracks every few meters" | dataset readme |
+| Storvatnet | not described | — |
+| Kråkskarvatnet | "Thin layer of ice (~1 cm) over lenses of water over ~24-26cm columnar basal accumulated ice" | dataset readme |
+| National Geographic | black ice, "two-, 2.5-day-old ice" | NatGeo article, PBS |
+| Hiidenvesi | not stated (late March) | video description |
+| Klankbeeld | natural ice on a small lake | Freesound description |
+| Lundmark 2001 | "hard, black ice" | paper |
 
 ## How the YouTube clips were checked
 
@@ -56,8 +118,8 @@ the sampling interval could have been missed.
 
 ## External labelled recordings
 
-Recordings found elsewhere that have a stated ice thickness. None of these files are in this repository. Only the first
-source has a licence that allows copying, and its files are large (2–46 MB each), so it is linked rather than committed.
+Recordings found elsewhere that have a stated ice thickness. Clips cut from them are in `romeyn2023/` and `external/`
+(above); the full originals are not committed.
 
 Reliability grades are our judgement, not the sources' own claims:
 
@@ -106,8 +168,7 @@ Notes, which are our reading of the event table rather than statements by the au
 ### B. National Geographic, Lissma Kvarnsjö near Stockholm, 45 mm (YouTube)
 
 - Video: "Hear the Otherworldly Sounds of Skating on Thin Ice | National Geographic",
-  https://www.youtube.com/watch?v=v3O9vNi-dkA (2018-02-09, 3:07), skater Mårten Ajne. Standard YouTube licence; do not
-  download it.
+  https://www.youtube.com/watch?v=v3O9vNi-dkA (2018-02-09, 3:07), skater Mårten Ajne. Standard YouTube licence.
 - Label: the article https://www.nationalgeographic.com/adventure/article/skating-thin-black-ice-creates-sound-nordic-spd
   says Henrik Trygg "filmed Ajne skating on 45-millimeter-thick ice on Lissma Kvarnsjö".
 - On screen (checked frame by frame): from about 0:54 to 1:18 a small hole is made with an ice pick and a white hook-style
@@ -136,14 +197,15 @@ Notes, which are our reading of the event table rather than statements by the au
   description gives the date 29.3.2014 and the place "Hiidenvesi, Papinsaaren jälkeen kohti Veikkolansalmea", and says the
   effect of ice thickness on pitch is shown "kohdasta 1´30 alkaen" (from 1:30).
 - On screen (checked frame by frame), burned-in captions:
-  "Taajuus a1 = 440 Hz = 7,8 cm jäätä" (about 1:44–1:56), "b1 = 466 Hz = 7,0 cm" (about 2:20–2:31),
-  "h1 = 493 Hz = 6,8 cm" (about 2:38) and "c2 = 523 Hz = 6,6 cm" (about 2:45–2:50). "Taajuus" means frequency and "jäätä"
+  "Taajuus a1 = 440 Hz = 7,8 cm jäätä" (1:42–1:57), "b1 = 466 Hz = 7,0 cm" (2:19–2:27),
+  "h1 = 493 Hz = 6,8 cm" (2:36–2:40) and "c2 = 523 Hz = 6,6 cm" (2:45–2:49). These times come from scanning the frames
+  every second for caption text. "Taajuus" means frequency and "jäätä"
   means "of ice". The frequencies are musical note names (a1, b1, h1, c2).
 - No drilling or measuring is shown, and the captions don't say how the thickness was obtained. Our reading: the note names
   and the exact Lundmark pair (440 Hz at 78 mm) suggest the thickness was computed from the heard pitch, not measured.
   b1 and h1 don't fit `34300 / f` (it gives 74 and 70 mm), so the conversion used is unknown. Using these labels to
   calibrate would risk being circular.
-- Sounds: group skating, not single strikes. Standard YouTube licence; do not download it.
+- Sounds: group skating, not single strikes. Standard YouTube licence.
 
 ### Reference values without a published recording
 
