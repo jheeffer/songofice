@@ -26,6 +26,25 @@ npm run samples      # per-file readings for everything in samples/   (-v for th
 node test/browser-mic.cjs some.wav   # headless Chromium, the wav played as the microphone
 ```
 
+## Course: how it works
+
+[`learn/`](learn/) is an interactive course on the physics and calculations behind the app, from "what is a frequency"
+to the coincidence formula and P = k·h². Live at https://jheeffer.github.io/songofice/learn/, linked from the app's footer.
+
+- No build step and no dependencies, like the app. It imports the app's own `js/dsp.js`, `js/analyzer.js`,
+  `js/calibration.js` and `js/load.js`, so every interactive runs the code the app runs (`localBackground` in `dsp.js`
+  is exported for this).
+- Method: predict-then-reveal before experiments, live microphone labs, faded worked examples with answer checks,
+  spaced retrieval (each chapter opens with questions from earlier chapters, weighted toward ones answered wrong),
+  confidence rating on every answer with a calibration summary, self-explanation prompts, interleaved final review,
+  tap-for-definition glossary. Progress is kept in `localStorage`.
+- Synthetic strikes (`learn/js/synth.js`): dispersive bending-wave chirp plus a ring at f_c. Illustrative; they are made
+  with the default constant, so reading them back checks the code, not the physics.
+- Text marks which steps are quoted from sources and which are our own calculations (the water-loading model in
+  chapter 6, the Westergaard numbers in chapter 7, the salt effects in chapter 8).
+- `learn/fonts/` holds Noto Sans Math (SIL OFL), so formulas (MathML) render on Android, which has no math font.
+- `npm test` includes `test/learn.test.mjs`: synthetic strikes read back, and the constants the text quotes.
+
 ## Why a PWA (and not Flutter)
 
 - A PWA runs on Android, iOS, Windows, macOS and Linux from one codebase with
