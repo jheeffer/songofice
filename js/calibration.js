@@ -22,9 +22,9 @@ export const CALIBRATIONS = {
     source: '<a href="https://www.pimpelforum.se/icesafe/Iskunskap.html" target="_blank" rel="noopener">Iskunskap</a>: the tone comes from bending waves in the ice meeting sound in the air. Its values give ≈ 34,060 / f, rounded here to 34300 / f. On our labelled recordings it reads 0–20% too thick (12% on average), worst on drilled 18–22.5 cm ice.',
   },
   // Least-squares fit of f = k / h in log-log space to 11 labelled points; see docs/calibration/README.md.
-  // k = 31,388 (bootstrap 95% interval 30,287-32,482), rounded to 31,400. RMS thickness error 6.1%
-  // (6.7% leave-one-out). A free power law (38,327 / h^1.045) fits a little closer in-sample (4.5%,
-  // 5.6% leave-one-out) but adds a parameter the coincidence model doesn't have.
+  // k = 31,441 (bootstrap 95% interval 30,289-32,608), rounded to 31,400. RMS thickness error 6.3%
+  // (7.0% leave-one-out). A free power law (38,809 / h^1.047) fits a little closer in-sample (4.7%,
+  // 5.8% leave-one-out) but adds a parameter the coincidence model doesn't have.
   "fit-labelled": {
     label: "Fitted to known-thickness recordings: 31400 / f",
     A: 31400,

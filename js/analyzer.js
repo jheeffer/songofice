@@ -219,11 +219,11 @@ export const AGGREGATE_DEFAULTS = {
   maxEvents: 24,
   minEvents: 3,
   minProminenceDb: 8,    // GUESS
-  minAgreement: 0.4,     // GUESS: share of window events whose own peak is within 8% of the reading
+  minAgreement: 0.5,     // GUESS: share of window events whose own peak is within 8% of the reading.
+                         // Was 0.4; 0.5 drops stomp noise that just scraped past (seen on our stomp recordings)
+                         // and keeps every labelled clip and drilled group.
   agreementTolerance: 0.08,
-  maxToneWidthHz: 120,   // the reading's peak must be narrower than this at -6 dB. See below.
-  repeatTolerance: 0.03, // GUESS: steady also needs the previous reading within 3%, so one lucky
-                         // window of skating noise doesn't show as steady (seen once on our skating recordings).
+  maxToneWidthHz: 210,   // the reading's peak must be narrower than this at -6 dB. See below.
 };
 
 export class ReadingAggregator {
@@ -233,7 +233,7 @@ export class ReadingAggregator {
   }
 
   setOptions(options) { this.o = { ...this.o, ...options }; }
-  reset() { this.events = []; this.previous = null; }
+  reset() { this.events = []; }
 
   /** Add an accepted event; returns the current reading (or null). */
   add(event, analyzerOptions) {
@@ -241,13 +241,7 @@ export class ReadingAggregator {
     this.events.push(event);
     const { windowSec, maxEvents } = this.o;
     while (this.events.length > maxEvents || event.time - this.events[0].time > windowSec) this.events.shift();
-    const r = this.#compute(analyzerOptions);
-    const prev = this.previous;
-    this.previous = r.frequency;
-    if (r.reasons.length === 0 && !(Math.abs(prev / r.frequency - 1) <= this.o.repeatTolerance)) {
-      r.reasons.push("tone not repeated yet"); r.steady = false;
-    }
-    this.reading = r;
+    this.reading = this.#compute(analyzerOptions);
     return this.reading;
   }
 
@@ -271,16 +265,18 @@ export class ReadingAggregator {
     if (win.length < o.minEvents) reasons.push(`need ${o.minEvents - win.length} more strike(s)`);
     if (peak.prominenceDb < o.minProminenceDb) reasons.push("no clear tone yet");
     if (agreement < o.minAgreement) reasons.push("strikes disagree");
-    // Ice rings: its tone is a narrow peak. Recorded while skating, the strides,
-    // blade scrapes and a phone moving in a pocket or cover make broadband bursts
-    // with a broad hump (on our skating recordings around 2.0-2.6 kHz, 200-1000 Hz
-    // wide), which repeat from stride to stride and so passed every other check.
+    // Ice rings: its tone is a peak. Stomping or skating, the heel or blade and a
+    // phone moving in a pocket or cover make broadband bursts with a broad hump (on
+    // our recordings around 2.0-2.6 kHz, mostly 200-1000 Hz wide), which repeat from
+    // stomp to stomp and so passed every other check. The widest real tone on the
+    // labelled clips is 202 Hz (35.wav, thin ice rings briefly), hence 210 Hz. GUESS.
     const widthHz = peakWidthHz(sum, peak.frequency, binHz);
-    if (widthHz > o.maxToneWidthHz) reasons.push("sound too broad for an ice tone");
+    const maxWidth = o.maxToneWidthHz;
+    if (widthHz > maxWidth) reasons.push("sound too broad for an ice tone");
     // Heuristic 0..1, not a probability.
     const clamp = (v) => Math.max(0, Math.min(1, v));
     const confidence = clamp(agreement) * clamp((peak.prominenceDb - 4) / 12) * clamp(win.length / 6)
-      * clamp((2 * o.maxToneWidthHz - widthHz) / o.maxToneWidthHz);
+      * clamp((2 * maxWidth - widthHz) / maxWidth);
     // Spread: thickness from the agreeing events only.
     const t = agreeing.map((e) => e.thicknessMm).sort((a, b) => a - b);
     return {

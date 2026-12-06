@@ -1,10 +1,10 @@
 file,duration_s,thickness_mm,thickness_how,what,ice_line_hz,ice_line,dominant_noise,clipped_pct,app_before,app_after
-2026-11-29T11-26-11-748Z.flac,16.2,35-60,estimate (not measured),own skating,~610,weak,broadband bursts with a 2.6 kHz hump; a harmonic sweep (voice or whistle) at 5 s,0.06,no steady reading,no steady reading
-2026-11-29T11-27-24-409Z.flac,25.4,35-60,estimate (not measured),own skating,~640,weak,bursts with a 2.0-2.6 kHz hump; a low 164 Hz hum at 11.5-12.5 s,0.00,6 steady readings at ~2.5 kHz (14 mm),no steady reading
-2026-11-29T11-28-17-725Z.flac,20.2,35-60,estimate (not measured),own skating,not found,none,bursts with a 2.1-2.2 kHz hump,0.12,4 steady readings at ~2.1 kHz (16 mm),no steady reading
-2026-11-29T11-28-56-987Z.flac,21.5,35-60,estimate (not measured),own skating,~620,weak,bursts with a 2.1-2.2 kHz hump,0.10,no steady reading,no steady reading
-2026-11-29T11-51-55-470Z.flac,11.5,35-60,estimate (not measured),own skating,~600,weak,dense bursts with a 2.5 kHz hump,0.05,4 steady readings at ~2.5 kHz (14 mm),no steady reading
-2026-11-29T11-52-59-887Z.flac,8.2,35-60,estimate (not measured),own skating or stone,~600,clear,sharp clicks; quietest file,0.00,7 steady readings at ~2.2 kHz (16 mm),no steady reading
-2026-11-29T12-03-09-183Z.flac,9.1,35-60,estimate (not measured),own skating or stone,~570-670,moderate,regular sharp clicks every ~0.45 s,0.12,17 steady readings at ~2.1 kHz (17 mm),no steady reading
-2026-11-29T12-18-17-884Z_other-skater.flac,14.8,35-60,estimate (not measured),another skater nearby,~600,strong (laser sweeps settling on it),steady background,0.00,15 steady readings at 592 Hz,15 steady readings at 592 Hz
+2026-11-29T11-26-11-748Z.flac,16.2,35-60,estimate (not measured),stomping the ice,~610,weak,broadband bursts with a 2.6 kHz hump; a harmonic sweep (voice or whistle) at 5 s,0.06,no steady reading,no steady reading
+2026-11-29T11-27-24-409Z.flac,25.4,35-60,estimate (not measured),stomping the ice,~640,weak,bursts with a 2.0-2.6 kHz hump; a low 164 Hz hum at 11.5-12.5 s,0.00,6 steady readings at ~2.5 kHz (14 mm),1 steady reading at 2.6 kHz (13 mm)
+2026-11-29T11-28-17-725Z.flac,20.2,35-60,estimate (not measured),stomping the ice,not found,none,bursts with a 2.1-2.2 kHz hump,0.12,4 steady readings at ~2.1 kHz (16 mm),no steady reading
+2026-11-29T11-28-56-987Z.flac,21.5,35-60,estimate (not measured),stomping the ice,~620,weak,bursts with a 2.1-2.2 kHz hump,0.10,no steady reading,no steady reading
+2026-11-29T11-51-55-470Z.flac,11.5,35-60,estimate (not measured),stomping the ice,~600,weak,dense bursts with a 2.5 kHz hump,0.05,4 steady readings at ~2.5 kHz (14 mm),no steady reading
+2026-11-29T11-52-59-887Z.flac,8.2,35-60,estimate (not measured),stomping the ice,~600,clear,sharp clicks; quietest file,0.00,7 steady readings at ~2.2 kHz (16 mm),no steady reading
+2026-11-29T12-03-09-183Z.flac,9.1,35-60,estimate (not measured),stomping the ice,~570-670,moderate,regular sharp clicks every ~0.45 s,0.12,17 steady readings at ~2.1 kHz (17 mm),no steady reading
+2026-11-29T12-18-17-884Z_other-skater.flac,14.8,35-60,estimate (not measured),another skater nearby,~600,strong (laser sweeps settling on it),steady background,0.00,15 steady readings at 592 Hz,10 steady readings at 592 Hz
 2026-11-29T12-19-51-552Z_own-skating.flac,17.5,35-60,estimate (not measured),own skating,~615,moderate,bursts with a 2.1-2.2 kHz hump,0.00,no steady reading,no steady reading
