@@ -14,7 +14,8 @@ import path from "node:path";
 const median = (a) => { a = a.filter(Number.isFinite).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; };
 function readings(pcm) {
   const { events, readings } = analyze(pcm);
-  const steady = readings.filter((r) => r.steady).map((r) => r.frequency);
+  // "Tone not repeated yet" only delays the steady flag in the app; for calibration such a reading counts.
+  const steady = readings.filter((r) => r.steady || (r.reasons.length === 1 && r.reasons[0] === "tone not repeated yet")).map((r) => r.frequency);
   return { events, steadyCount: steady.length, frequency: median(steady), anyFrequency: median(readings.map((r) => r.frequency)) };
 }
 const concat = (parts) => { const n = parts.reduce((a, p) => a + p.length, 0), out = new Float32Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };

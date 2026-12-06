@@ -56,7 +56,8 @@ source (mic | file | YouTube via tab audio)          js/sources.js, js/youtube.j
          -> tone = best peak in 100-3000 Hz: prominence >= 4 dB, highest prominence + 0.7 x level
        ReadingAggregator: sum normalised spectra of strikes from the last 4 s
          -> best peak (same rule) = the reading
-         -> "steady" only with >= 3 strikes, >= 8 dB prominence, >= 40% of strikes agreeing (within 8%)
+         -> "steady" only with >= 3 strikes, >= 8 dB prominence, >= 40% of strikes agreeing (within 8%),
+            a peak narrower than 120 Hz at -6 dB, and the previous reading within 3%
   -> thickness = (A / f)^(1/b)                         js/calibration.js
 ```
 
@@ -71,6 +72,11 @@ their strongest peak on the ice's tone; the rest land on the impact thump, a
 click or a harmonic. The tone is what repeats between strikes, so summing the
 spectra of a few strikes finds it reliably. A single strike is shown as
 provisional.
+
+Why the width and repeat checks: recorded while skating, every stride makes a broadband burst (blade, phone moving in a
+pocket or cover) with a broad hump, on our recordings at 2.0–2.6 kHz and 200–1000 Hz wide. It repeats with every stride,
+so it passed the other checks and read as 14–17 mm ice on ice that was 35–60 mm. Ice rings, so its tone is a narrow peak.
+See [samples/README.md](samples/README.md#field-2026-11-29-phone-recordings-while-skating-thickness-3560-mm-not-measured).
 
 The mic runs through an `AudioWorkletNode` (`js/capture-worklet.js`) into the
 same `IceSession` a file uses, so mic and file readings are directly comparable.
@@ -105,14 +111,15 @@ The six kärnis clips in `samples/` are cut from the audio of [this video](https
 | File | Label | Default (34300 / f) | Fitted (31400 / f) | Tone | Status |
 | --- | --- | --- | --- | --- | --- |
 | 22.wav | 22 mm | 24 mm | 22 mm | 1454 Hz | strikes disagree |
-| 35.wav | 35 mm | 36 mm | 33 mm | 965 Hz | steady |
+| 35.wav | 35 mm | 36 mm | 33 mm | 965 Hz | peak too broad (202 Hz) |
 | 45.wav | 45 mm | 50 mm | 46 mm | 682 Hz | steady |
 | 60.wav | 60 mm | 63 mm | 58 mm | 545 Hz | 2 strikes only |
-| 80.wav | 80 mm | 92 mm | 84 mm | 374 Hz | steady |
+| 80.wav | 80 mm | 92 mm | 84 mm | 374 Hz | tone not repeated yet |
 | 120.wav | 120 mm | 132 mm | 121 mm | 260 Hz | steady |
 | laser-gun-noises... ([video](https://www.youtube.com/watch?v=UiCOiWRxI0I)) | none | 55 mm | 50 mm | 628 Hz | strikes disagree |
 
-The clips are 0.5–1.4 s with two or three strikes each, so not all of them reach "steady" (three agreeing strikes).
+The clips are 0.5–1.4 s with two or three strikes each, so not all of them reach "steady" (three agreeing strikes, a
+narrow peak, the same tone twice in a row). 35.wav and 80.wav were steady before the width and repeat checks were added.
 On drilled lake ice (`samples/romeyn2023`, 18–25.5 cm), 24 of 25 clip groups read within 10% of the tone the
 dataset's author measured. [docs/calibration](docs/calibration/README.md) has the scatter plot, the fit and the method.
 
@@ -135,7 +142,10 @@ dataset's author measured. [docs/calibration](docs/calibration/README.md) has th
   prominence 8 dB, agreement 40%, 4 s window). Tuned by eye on the samples. The peak choice (prominence + 0.7 × level)
   and the background subtraction were checked on the drilled Tromsø clips.
 - **The load estimate**: see the table above for which parts are sourced and which are my interpretation.
-- **The confidence bar** is a heuristic (agreement × prominence × strike count),
+- **The width (120 Hz) and repeat (3%) checks**, chosen on 9 skating recordings without measured thickness and checked
+  against the drilled clips (still 24 of 25 groups). A narrower noise hump (about 300 Hz wide) can still slip through now
+  and then, and short, broad tones from thin ice (35.wav) no longer count as steady.
+- **The confidence bar** is a heuristic (agreement × prominence × strike count × peak width),
   not a probability.
 
 ## Tuning with real recordings

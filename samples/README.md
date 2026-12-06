@@ -54,6 +54,37 @@ thickness", DataverseNO.
   about 2 kHz for jumps, against the author's about 130 Hz. Since the fix, 24 of 25 clip groups read within 10% of the
   author's frequency. See [docs/calibration](../docs/calibration/README.md).
 
+## `field-2026-11-29/`: phone recordings while skating (thickness 35–60 mm, not measured)
+
+Recorded by Jasper on 2026-11-29 between 11:26 and 12:19 with the app's "Save last 30 s" on a phone, while skating,
+sometimes in a waterproof cover. Mostly his own skating, one of another skater, one or two of a thrown stone. The ice was
+3.5–6 cm thick by estimate; nothing was measured or drilled, so the label is a range, not ground truth. Which files were made
+in the cover, and which hold the stone, is not recorded. Converted from the saved 48 kHz mono WAV to FLAC without other
+changes. `manifest.csv` has one row per file; the columns below summarise it.
+
+| File | Ice tone (~600 Hz) | Main noise | App before / after the width and repeat checks |
+| --- | --- | --- | --- |
+| `…T11-26-11…` | weak | bursts with a 2.6 kHz hump, a voice-like harmonic sweep | none / none |
+| `…T11-27-24…` | weak | bursts with a 2.0–2.6 kHz hump, a 164 Hz hum | 6 steady at ~2.5 kHz / none |
+| `…T11-28-17…` | not found | bursts with a 2.1–2.2 kHz hump | 4 steady at ~2.1 kHz / none |
+| `…T11-28-56…` | weak | bursts with a 2.1–2.2 kHz hump | none / none |
+| `…T11-51-55…` | weak | dense bursts, 2.5 kHz hump | 4 steady at ~2.5 kHz / none |
+| `…T11-52-59…` | clear | sharp clicks, quietest file | 7 steady at ~2.2 kHz / none |
+| `…T12-03-09…` | moderate | regular sharp clicks every ~0.45 s | 17 steady at ~2.1 kHz / none |
+| `…T12-18-17…_other-skater` | strong: "laser" sweeps that settle on 592–604 Hz | steady background | 15 steady at 592 Hz / same |
+| `…T12-19-51…_own-skating` | moderate | bursts with a 2.1–2.2 kHz hump | none / none |
+
+How the ice tone was found: a spectrogram of each file, each frame whitened against its ±20% frequency neighbourhood,
+keeping only lines that last at least two frames (~170 ms), counted over the whole file. A narrow, stable line at
+590–640 Hz shows up in 8 of 9 files; with the default `34300 / f` that is 54–58 mm, with `31400 / f` 49–53 mm, both inside
+the 35–60 mm estimate. That is consistent, not a check: the thickness was not measured.
+
+What the "steady" readings at 2.0–2.6 kHz were: the bursts of own skating (stride, blade, phone moving) are broadband with a
+hump 200–1000 Hz wide that wanders by about ±5% from burst to burst. They repeat with every stride, so they agreed with each
+other and passed the old checks, giving readings of 14–17 mm on ice that was 35–60 mm. The app now requires the reading's
+peak to be narrower than 120 Hz at −6 dB, as a ringing tone is, and the same tone in two readings in a row
+(`js/analyzer.js`, `test/analyzer.test.mjs`).
+
 ## `external/`: clips from YouTube and Freesound (not openly licensed)
 
 Committed at Jasper's request (2026-11-29). These are copyrighted: standard YouTube licence, and a Freesound upload whose

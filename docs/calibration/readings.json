@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29",
+ "generated": "2026-12-06",
  "points": [
   {
    "set": "romeyn2023",
@@ -127,8 +127,8 @@
    "thicknessMm": 220,
    "clips": 19,
    "authorFrequency": 131.6,
-   "frequency": 131.17408355197756,
-   "steadyReadings": 11,
+   "frequency": 131.50668295999148,
+   "steadyReadings": 14,
    "useInFit": true
   },
   {
@@ -141,7 +141,7 @@
    "clips": 28,
    "authorFrequency": 131,
    "frequency": 131.7632956858042,
-   "steadyReadings": 36,
+   "steadyReadings": 34,
    "useInFit": true
   },
   {
@@ -205,8 +205,8 @@
    "thicknessMm": 220,
    "clips": 16,
    "authorFrequency": 130,
-   "frequency": 129.06721789239256,
-   "steadyReadings": 10,
+   "frequency": 130.548713857331,
+   "steadyReadings": 5,
    "useInFit": true
   },
   {
@@ -244,7 +244,7 @@
    "thicknessMm": 225,
    "clips": 15,
    "authorFrequency": 129.5,
-   "frequency": 128.1756871928838,
+   "frequency": 128.17568719288394,
    "steadyReadings": 12,
    "useInFit": true
   },
@@ -270,7 +270,7 @@
    "thicknessMm": 225,
    "clips": 15,
    "authorFrequency": 127.4,
-   "frequency": 128.58855116924906,
+   "frequency": 128.59918105368487,
    "steadyReadings": 9,
    "useInFit": true
   },
@@ -338,8 +338,8 @@
    "set": "karnis",
    "file": "35.wav",
    "thicknessMm": 35,
-   "frequency": 965.0171327290924,
-   "steadyReadings": 1,
+   "frequency": 965.0166284335271,
+   "steadyReadings": 0,
    "useInFit": true
   },
   {
@@ -354,15 +354,15 @@
    "set": "karnis",
    "file": "60.wav",
    "thicknessMm": 60,
-   "frequency": 532.4845266409283,
-   "steadyReadings": 1,
+   "frequency": 545.3766290905548,
+   "steadyReadings": 0,
    "useInFit": true
   },
   {
    "set": "karnis",
    "file": "80.wav",
    "thicknessMm": 80,
-   "frequency": 373.82750202840487,
+   "frequency": 373.82166056805744,
    "steadyReadings": 1,
    "useInFit": true
   },
@@ -379,8 +379,8 @@
    "file": "natgeo_45mm_v3O9vNi-dkA_0000-0252_full.opus",
    "thicknessMm": 45,
    "rangeMm": null,
-   "frequency": 760.9787072768452,
-   "steadyReadings": 291,
+   "frequency": 744.4418549023951,
+   "steadyReadings": 208,
    "useInFit": true
   },
   {
@@ -427,13 +427,13 @@
    "file": "hiidenvesi_66mm-caption_biDStDeFI8k_0245-0250_c2-523Hz.opus",
    "thicknessMm": 66,
    "rangeMm": null,
-   "frequency": 546.4550567005906,
+   "frequency": 546.6372890396489,
    "steadyReadings": 0,
    "useInFit": false
   }
  ],
  "romeynEventAgreement": {
   "accepted": 723,
-  "within10pct": 507
+  "within10pct": 512
  }
 }

@@ -16,9 +16,9 @@
 <line class="ax" x1="70" y1="460" x2="560" y2="460"/><line class="ax" x1="70" y1="30" x2="70" y2="460"/>
 <text x="315.0" y="502" text-anchor="middle">ice thickness (mm, log scale)</text>
 <text transform="translate(18 245.0) rotate(-90)" text-anchor="middle">tone the app reads (Hz, log scale)</text>
-<polyline points="82.6,34.6 95.1,45.6 107.7,56.7 120.3,67.7 132.8,78.7 145.4,89.7 157.9,100.8 170.5,111.8 183.1,122.8 195.6,133.8 208.2,144.9 220.8,155.9 233.3,166.9 245.9,177.9 258.5,189.0 271.0,200.0 283.6,211.0 296.2,222.0 308.7,233.1 321.3,244.1 333.8,255.1 346.4,266.1 359.0,277.2 371.5,288.2 384.1,299.2 396.7,310.2 409.2,321.3 421.8,332.3 434.4,343.3 446.9,354.3 459.5,365.4 472.1,376.4 484.6,387.4 497.2,398.4 509.7,409.5 522.3,420.5 534.9,431.5 547.4,442.6 560.0,453.6" fill="none" stroke="#d1495b" stroke-width="2" />
+<polyline points="82.6,34.5 95.1,45.6 107.7,56.6 120.3,67.6 132.8,78.6 145.4,89.7 157.9,100.7 170.5,111.7 183.1,122.7 195.6,133.8 208.2,144.8 220.8,155.8 233.3,166.8 245.9,177.9 258.5,188.9 271.0,199.9 283.6,210.9 296.2,222.0 308.7,233.0 321.3,244.0 333.8,255.0 346.4,266.1 359.0,277.1 371.5,288.1 384.1,299.1 396.7,310.2 409.2,321.2 421.8,332.2 434.4,343.3 446.9,354.3 459.5,365.3 472.1,376.3 484.6,387.4 497.2,398.4 509.7,409.4 522.3,420.4 534.9,431.5 547.4,442.5 560.0,453.5" fill="none" stroke="#d1495b" stroke-width="2" />
 <polyline points="95.1,32.8 107.7,43.9 120.3,54.9 132.8,65.9 145.4,76.9 157.9,88.0 170.5,99.0 183.1,110.0 195.6,121.0 208.2,132.1 220.8,143.1 233.3,154.1 245.9,165.1 258.5,176.2 271.0,187.2 283.6,198.2 296.2,209.2 308.7,220.3 321.3,231.3 333.8,242.3 346.4,253.3 359.0,264.4 371.5,275.4 384.1,286.4 396.7,297.4 409.2,308.5 421.8,319.5 434.4,330.5 446.9,341.5 459.5,352.6 472.1,363.6 484.6,374.6 497.2,385.6 509.7,396.7 522.3,407.7 534.9,418.7 547.4,429.7 560.0,440.8" fill="none" stroke="#888" stroke-width="2" stroke-dasharray="6 4"/>
-<polyline points="95.1,35.1 107.7,46.6 120.3,58.1 132.8,69.7 145.4,81.2 157.9,92.7 170.5,104.3 183.1,115.8 195.6,127.3 208.2,138.9 220.8,150.4 233.3,161.9 245.9,173.5 258.5,185.0 271.0,196.5 283.6,208.1 296.2,219.6 308.7,231.1 321.3,242.7 333.8,254.2 346.4,265.7 359.0,277.3 371.5,288.8 384.1,300.3 396.7,311.9 409.2,323.4 421.8,334.9 434.4,346.5 446.9,358.0 459.5,369.5 472.1,381.1 484.6,392.6 497.2,404.1 509.7,415.6 522.3,427.2 534.9,438.7 547.4,450.2" fill="none" stroke="#2e86ab" stroke-width="2" stroke-dasharray="2 3"/>
+<polyline points="95.1,35.3 107.7,46.8 120.3,58.3 132.8,69.8 145.4,81.4 157.9,92.9 170.5,104.4 183.1,115.9 195.6,127.4 208.2,139.0 220.8,150.5 233.3,162.0 245.9,173.5 258.5,185.0 271.0,196.6 283.6,208.1 296.2,219.6 308.7,231.1 321.3,242.6 333.8,254.1 346.4,265.7 359.0,277.2 371.5,288.7 384.1,300.2 396.7,311.7 409.2,323.3 421.8,334.8 434.4,346.3 446.9,357.8 459.5,369.3 472.1,380.9 484.6,392.4 497.2,403.9 509.7,415.4 522.3,426.9 534.9,438.5 547.4,450.0" fill="none" stroke="#2e86ab" stroke-width="2" stroke-dasharray="2 3"/>
 <circle cx="533.4" cy="421.0" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
 <circle cx="476.4" cy="236.5" r="3" fill="none" stroke="#d1495b" opacity="0.6"/>
 <circle cx="476.4" cy="389.3" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
@@ -28,13 +28,13 @@
 <circle cx="476.4" cy="389.6" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
 <circle cx="476.4" cy="378.2" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
 <circle cx="476.4" cy="388.3" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
-<circle cx="509.3" cy="421.1" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
+<circle cx="509.3" cy="420.7" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
 <circle cx="509.3" cy="420.4" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
 <circle cx="509.3" cy="423.2" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
 <circle cx="509.3" cy="422.7" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
 <circle cx="512.9" cy="423.4" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
 <circle cx="512.9" cy="424.5" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
-<circle cx="509.3" cy="423.4" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
+<circle cx="509.3" cy="421.7" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
 <circle cx="509.3" cy="423.2" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
 <circle cx="512.9" cy="421.6" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
 <circle cx="512.9" cy="424.4" r="3" fill="#d1495b" stroke="#d1495b" opacity="0.6"/>
@@ -47,10 +47,10 @@
 <rect x="127.6" y="64.5" width="10" height="10" fill="#2e86ab"/>
 <rect x="203.6" y="129.6" width="10" height="10" fill="#2e86ab"/>
 <rect x="244.7" y="179.5" width="10" height="10" fill="#2e86ab"/>
-<rect x="291.8" y="215.0" width="10" height="10" fill="#2e86ab"/>
+<rect x="291.8" y="211.5" width="10" height="10" fill="#2e86ab"/>
 <rect x="338.8" y="265.7" width="10" height="10" fill="#2e86ab"/>
 <rect x="405.1" y="317.9" width="10" height="10" fill="#2e86ab"/>
-<rect x="244.7" y="163.7" width="10" height="10" fill="#e0a100"/>
+<rect x="244.7" y="166.9" width="10" height="10" fill="#e0a100"/>
 <line x1="296.8" y1="201.2" x2="343.8" y2="201.2" stroke="#6a994e" stroke-width="2"/>
 <rect x="317.0" y="196.2" width="10" height="10" fill="none" stroke="#6a994e" stroke-width="2"/>
 <rect x="334.7" y="240.4" width="10" height="10" fill="none" stroke="#8e44ad" stroke-width="2"/>
@@ -58,7 +58,7 @@
 <rect x="312.2" y="218.9" width="10" height="10" fill="none" stroke="#8e44ad" stroke-width="2"/>
 <rect x="307.3" y="211.2" width="10" height="10" fill="none" stroke="#8e44ad" stroke-width="2"/>
 <circle cx="476.4" cy="388.9" r="7" fill="none" stroke="#d1495b" stroke-width="2.5"/>
-<circle cx="509.3" cy="422.0" r="7" fill="none" stroke="#d1495b" stroke-width="2.5"/>
+<circle cx="509.3" cy="421.6" r="7" fill="none" stroke="#d1495b" stroke-width="2.5"/>
 <circle cx="512.9" cy="423.7" r="7" fill="none" stroke="#d1495b" stroke-width="2.5"/>
 <circle cx="533.4" cy="421.0" r="7" fill="none" stroke="#d1495b" stroke-width="2.5"/>
 <circle cx="580" cy="36" r="4" fill="#d1495b"/>
@@ -77,9 +77,9 @@
 <text x="596" y="160" font-size="11">Hiidenvesi captions (not</text>
 <text x="596" y="172" font-size="11">fitted)</text>
 <line x1="570" y1="186" x2="590" y2="186" stroke="#d1495b" stroke-width="2" />
-<text x="596" y="190" font-size="11">fit f = 31,373 / h</text>
+<text x="596" y="190" font-size="11">fit f = 31,388 / h</text>
 <line x1="570" y1="216" x2="590" y2="216" stroke="#888" stroke-width="2" stroke-dasharray="6 4"/>
 <text x="596" y="220" font-size="11">Iskunskap 34,300 / h</text>
 <line x1="570" y1="246" x2="590" y2="246" stroke="#2e86ab" stroke-width="2" stroke-dasharray="2 3"/>
-<text x="596" y="250" font-size="11">power law 38,513 / h^1.046</text>
+<text x="596" y="250" font-size="11">power law 38,327 / h^1.045</text>
 </svg>

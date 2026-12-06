@@ -130,3 +130,50 @@ test("live start: a strike after the warm-up is still detected", () => {
   const { events } = analyze(x, { warmupSec: 0.3 }, {}, 0);
   assert.equal(events.filter((e) => e.accepted).length, 4);
 });
+
+/** Skating strides: broadband bursts with a broad hump (resonance near `fc`, Q ~2), like blade and cover noise. */
+function strides({ fc = 2200, q = 4, count = 14, spacing = 0.35, seconds = 6 }) {
+  const r = rng(13), n = Math.round(seconds * SR), x = new Float32Array(n);
+  for (let i = 0; i < n; i++) x[i] = 0.002 * r();
+  const w0 = (2 * Math.PI * fc) / SR, alpha = Math.sin(w0) / (2 * q), a0 = 1 + alpha;
+  const b0 = alpha / a0, a1 = (-2 * Math.cos(w0)) / a0, a2 = (1 - alpha) / a0;
+  for (let s = 0; s < count; s++) {
+    const t0 = Math.round((0.4 + s * spacing + 0.05 * r()) * SR), amp = 0.3 * (1 + 0.3 * r());
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < 0.12 * SR && t0 + i < n; i++) {
+      const v = amp * r() * Math.exp(-i / (0.04 * SR));
+      const y = b0 * v - b0 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = v; y2 = y1; y1 = y;
+      x[t0 + i] += y + 0.2 * v;
+    }
+  }
+  return x;
+}
+
+// Q 4: a hump ~550 Hz wide. Without the width check these read steady at the hump's top. A narrower hump
+// (Q 8, ~300 Hz) can still produce an occasional steady reading.
+test("skating strides (broadband bursts with a broad 2 kHz hump) give no steady reading", () => {
+  for (const fc of [2100, 2500]) {
+    const { readings } = analyze(strides({ fc }));
+    const steady = readings.filter((r) => r.steady);
+    assert.equal(steady.length, 0, `${fc} Hz hump read steady at ${steady.map((r) => r.frequency.toFixed(0))}`);
+  }
+});
+
+test("a ringing tone among skating strides is still read", () => {
+  const a = strides({ fc: 2200 }), b = strikes({ f: 600, count: 8, spacing: 0.7, tone: 0.15, seconds: 6 });
+  const { reading } = analyze(a.map((v, i) => v + b[i]));
+  assert.ok(Math.abs(reading?.frequency / 600 - 1) < 0.02, `read ${reading?.frequency}`);
+});
+
+// Phone recordings made while skating on ice of 35-60 mm (not measured exactly), see samples/README.md.
+// The ice tone in them is around 600 Hz. Before the width and repeat checks, five of these files gave
+// steady readings of 14-17 mm from skating noise at 2.0-2.6 kHz.
+test("skating recordings: no steady reading outside 30-75 mm", { skip: !haveFfmpeg && "ffmpeg not installed" }, () => {
+  const dir = path.join(samplesDir, "field-2026-11-29");
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".flac"))) {
+    const { readings } = analyze(decode(path.join(dir, f)));
+    const wrong = readings.filter((r) => r.steady && (r.thicknessMm < 30 || r.thicknessMm > 75));
+    assert.equal(wrong.length, 0, `${f}: steady at ${wrong.map((r) => r.thicknessMm.toFixed(0))} mm`);
+  }
+});
