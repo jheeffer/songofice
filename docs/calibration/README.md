@@ -1,6 +1,8 @@
 # Calibration: tone frequency → ice thickness
 
-How the app's frequency-to-thickness model was checked and refitted on recordings of known thickness (2026-11-29).
+How the app's frequency-to-thickness model was checked and refitted on recordings of known thickness (2026-11-29;
+rerun 2026-12-06 after the peak-width check was added and agreement raised to 50%, which moved k from 31,373 to 31,441
+and brought file `221128_0120` back into the fit).
 
 ![Scatter of the tone the app reads against ice thickness, with the fitted line](fit.svg)
 
@@ -8,16 +10,16 @@ How the app's frequency-to-thickness model was checked and refitted on recording
 
 | Model | Formula | Thickness error on the 11 points (RMS) | Leave-one-out RMS |
 | --- | --- | --- | --- |
-| **Fitted, one parameter** | `h = 31400 / f` (k = 31,373; bootstrap 95% interval 30,258–32,527) | 6.2% | 6.8% |
-| Fitted power law | `h = (38513 / f)^(1/1.046)` | 4.6% | 5.8% |
-| Iskunskap (app default) | `h = 34300 / f` | 11.7%, always too thick (0–20%) | — |
+| **Fitted, one parameter** | `h = 31400 / f` (k = 31,441; bootstrap 95% interval 30,289–32,608) | 6.3% | 7.0% |
+| Fitted power law | `h = (38809 / f)^(1/1.047)` | 4.7% | 5.8% |
+| Iskunskap (app default) | `h = 34300 / f` | 11.6%, always too thick (0–20%) | — |
 
 h is in mm and f in Hz.
 
 - `34300 / f` overestimates thickness on every point, by 16–20% on the drilled 18–22.5 cm ice. Overestimating is the
   unsafe direction. The default stays Iskunskap at Jasper's choice; the fit is selectable in Settings as
   "Fitted to known-thickness recordings: 31400 / f".
-- The power law fits a little better, but its exponent (1.046) is close to the coincidence model's 1. With 11 points, the
+- The power law fits a little better, but its exponent (1.047) is close to the coincidence model's 1. With 11 points, the
   extra parameter is not clearly justified, so the one-parameter form is offered. (Its numbers are almost identical to the
   old fit `38578 / t^1.046`, which was made on the six kärnis clips only.)
 
@@ -34,7 +36,7 @@ Each point is the tone the **app itself** reads, using the analyser in `js/analy
 | National Geographic, whole video | 45 mm | Gauge reading on camera at one spot | yes |
 | Freesound klankbeeld | "about 6-8cm" | Uploader's estimate | no: plotted as a range |
 | Hiidenvesi captions, 4 clips | 66–78 mm | Probably derived from pitch | no: circular |
-| Romeyn file `221128_0120` | 180 mm | Drilled | no: the app read 474 Hz where the author measured 163 Hz, an analyser error |
+| Romeyn file `221128_0120` | 180 mm | Drilled | yes since 2026-12-06 (the app read 474 Hz before, now 165 Hz; author 163 Hz) |
 
 Why the Romeyn groups are merged: 25 groups at four thicknesses would outweigh the seven other points 25 to 7. Within
 one lake and thickness, the groups differ only in source (hammer, jump, skating) and microphone position. Their readings
@@ -44,19 +46,19 @@ Fitting is least squares on log f against log h, so a 10% error counts the same 
 
 Per-point f·h (Hz·mm) and the fitted model's thickness error:
 
-| Point | h (mm) | f (Hz) | f·h | Error with 31,373 / f |
+| Point | h (mm) | f (Hz) | f·h | Error with 31,441 / f |
 | --- | --- | --- | --- | --- |
-| Storvatnet (drilled) | 180 | 164 | 29,539 | +6% |
-| Langvannet (drilled) | 220 | 130 | 28,659 | +9% |
-| Langvannet (drilled) | 225 | 129 | 28,980 | +8% |
+| Storvatnet (drilled) | 180 | 165 | 29,604 | +6% |
+| Langvannet (drilled) | 220 | 130 | 28,659 | +10% |
+| Langvannet (drilled) | 225 | 129 | 28,921 | +9% |
 | Kråkskarvatnet (drilled, layered ice) | 255 | 131 | 33,460 | −6% |
 | kärnis 22 | 22 | 1518 | 33,406 | −6% |
 | kärnis 35 | 35 | 965 | 33,776 | −7% |
-| kärnis 45 | 45 | 682 | 30,670 | +2% |
-| kärnis 60 | 60 | 532 | 31,949 | −2% |
+| kärnis 45 | 45 | 682 | 30,670 | +3% |
+| kärnis 60 | 60 | 545 | 32,723 | −4% |
 | kärnis 80 | 80 | 374 | 29,906 | +5% |
 | kärnis 120 | 120 | 260 | 31,182 | +1% |
-| National Geographic | 45 | 761 | 34,244 | −8% |
+| National Geographic | 45 | 761 | 34,236 | −8% |
 
 ## Changes to the analyser that made this possible
 
@@ -76,14 +78,21 @@ their tone is about 130 Hz. Three changes, all in `js/dsp.js` and `js/analyzer.j
    looked like a 50 dB "strike" at its first sample. That created fake events, and gave the kärnis clips a third "strike"
    they don't have.
 
-Effect on the Tromsø groups: 24 of 25 now read within 10% of the author's own frequency (`readings.json`). Of the
-single accepted events, 507 of 723 (70%) are within 10%; the aggregation over several strikes does the rest.
+Effect on the Tromsø groups: 24 of 25 now read within 10% of the author's own frequency (`readings.json`); 25 of 25
+since the 50% agreement rule of 2026-12-06. Of the
+single accepted events, 512 of 723 (71%) are within 10%; the aggregation over several strikes does the rest.
 
 ## Skating: is there a tone?
 
 Yes, on the Storvatnet skating clips (18 cm): the app reads 165–177 Hz against the author's 164–166 Hz. On 18 cm ice the
 tone is low, about an octave below the "pjiu" range of thin ice, so it sounds like a short hum or thud rather than the
 laser-like sweep. That is our reading of the numbers, not a listening test.
+
+On thin ice (35–60 mm, estimated, not measured; `samples/field-2026-11-29/`) the phone recordings made while skating hold
+a narrow line at 590–640 Hz in 8 of 9 files. Recorded near another skater, it comes as "laser" sweeps that settle on
+592–604 Hz, and the app reads 592 Hz (58 mm with `34300 / f`, 53 mm with `31400 / f`). In recordings of one's own
+skating or stomping it is weak and the stomp noise dominates; the app gives no reading there. These recordings are not in the
+fit: their thickness was not measured.
 
 ## Ice type and the relation: what the literature says
 

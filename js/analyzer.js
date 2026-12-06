@@ -189,6 +189,22 @@ export class IceAnalyzer {
   }
 }
 
+/**
+ * Full width of a spectral peak where it falls to a quarter of its power (-6 dB), in Hz.
+ * A ringing tone is about as narrow as the analysis allows (two bins of the
+ * strike's frame: ~25 Hz for a 4096-sample frame at 48 kHz, ~50 Hz for the
+ * 2048-sample frames of short strikes).
+ */
+export function peakWidthHz(power, f, binHz) {
+  const k = Math.round(f / binHz);
+  if (!(k > 0 && k < power.length - 1)) return Infinity;
+  const top = power[k] / 4;
+  let a = k, b = k;
+  while (a > 1 && power[a - 1] > top) a--;
+  while (b < power.length - 2 && power[b + 1] > top) b++;
+  return (b - a + 1) * binHz;
+}
+
 // One strike on its own is unreliable: the short spectrum of a single impact
 // often has its strongest peak on the thump, a harmonic, or a click (checked on
 // the sample clips: only ~60% of single events land within 15% of the label).
@@ -203,8 +219,11 @@ export const AGGREGATE_DEFAULTS = {
   maxEvents: 24,
   minEvents: 3,
   minProminenceDb: 8,    // GUESS
-  minAgreement: 0.4,     // GUESS: share of window events whose own peak is within 8% of the reading
+  minAgreement: 0.5,     // GUESS: share of window events whose own peak is within 8% of the reading.
+                         // Was 0.4; 0.5 drops stomp noise that just scraped past (seen on our stomp recordings)
+                         // and keeps every labelled clip and drilled group.
   agreementTolerance: 0.08,
+  maxToneWidthHz: 210,   // the reading's peak must be narrower than this at -6 dB. See below.
 };
 
 export class ReadingAggregator {
@@ -246,16 +265,25 @@ export class ReadingAggregator {
     if (win.length < o.minEvents) reasons.push(`need ${o.minEvents - win.length} more strike(s)`);
     if (peak.prominenceDb < o.minProminenceDb) reasons.push("no clear tone yet");
     if (agreement < o.minAgreement) reasons.push("strikes disagree");
+    // Ice rings: its tone is a peak. Stomping or skating, the heel or blade and a
+    // phone moving in a pocket or cover make broadband bursts with a broad hump (on
+    // our recordings around 2.0-2.6 kHz, mostly 200-1000 Hz wide), which repeat from
+    // stomp to stomp and so passed every other check. The widest real tone on the
+    // labelled clips is 202 Hz (35.wav, thin ice rings briefly), hence 210 Hz. GUESS.
+    const widthHz = peakWidthHz(sum, peak.frequency, binHz);
+    const maxWidth = o.maxToneWidthHz;
+    if (widthHz > maxWidth) reasons.push("sound too broad for an ice tone");
     // Heuristic 0..1, not a probability.
     const clamp = (v) => Math.max(0, Math.min(1, v));
-    const confidence = clamp(agreement) * clamp((peak.prominenceDb - 4) / 12) * clamp(win.length / 6);
+    const confidence = clamp(agreement) * clamp((peak.prominenceDb - 4) / 12) * clamp(win.length / 6)
+      * clamp((2 * maxWidth - widthHz) / maxWidth);
     // Spread: thickness from the agreeing events only.
     const t = agreeing.map((e) => e.thicknessMm).sort((a, b) => a - b);
     return {
       frequency: peak.frequency, prominenceDb: peak.prominenceDb,
       thicknessMm: thicknessMm(peak.frequency, ao.calibration),
       rangeMm: t.length ? [t[0], t[t.length - 1]] : null,
-      events: win.length, agreement, confidence,
+      events: win.length, agreement, confidence, widthHz,
       steady: reasons.length === 0, reasons,
       spectrum: { power: sum, sampleRate, nfft },
     };
