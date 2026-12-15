@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29",
+ "generated": "2026-12-06",
  "points": [
   {
    "set": "romeyn2023",
@@ -23,8 +23,8 @@
    "thicknessMm": 180,
    "clips": 5,
    "authorFrequency": 162.7,
-   "frequency": 474.4985965826471,
-   "steadyReadings": 59,
+   "frequency": 165.0925368632853,
+   "steadyReadings": 48,
    "useInFit": true
   },
   {
@@ -50,7 +50,7 @@
    "clips": 3,
    "authorFrequency": 164.6,
    "frequency": 165.47633966405246,
-   "steadyReadings": 27,
+   "steadyReadings": 25,
    "useInFit": true
   },
   {
@@ -75,8 +75,8 @@
    "thicknessMm": 180,
    "clips": 5,
    "authorFrequency": 163.4,
-   "frequency": 162.184903858407,
-   "steadyReadings": 79,
+   "frequency": 161.61493376846897,
+   "steadyReadings": 72,
    "useInFit": true
   },
   {
@@ -88,8 +88,8 @@
    "thicknessMm": 180,
    "clips": 7,
    "authorFrequency": 165.4,
-   "frequency": 163.3309697380307,
-   "steadyReadings": 134,
+   "frequency": 163.35504077534395,
+   "steadyReadings": 130,
    "useInFit": true
   },
   {
@@ -102,7 +102,7 @@
    "clips": 20,
    "authorFrequency": 166.1,
    "frequency": 176.8057320183275,
-   "steadyReadings": 44,
+   "steadyReadings": 39,
    "useInFit": true
   },
   {
@@ -127,8 +127,8 @@
    "thicknessMm": 220,
    "clips": 19,
    "authorFrequency": 131.6,
-   "frequency": 131.17408355197756,
-   "steadyReadings": 11,
+   "frequency": 131.50668295999148,
+   "steadyReadings": 14,
    "useInFit": true
   },
   {
@@ -140,8 +140,8 @@
    "thicknessMm": 220,
    "clips": 28,
    "authorFrequency": 131,
-   "frequency": 131.7632956858042,
-   "steadyReadings": 36,
+   "frequency": 131.2590264662486,
+   "steadyReadings": 29,
    "useInFit": true
   },
   {
@@ -167,7 +167,7 @@
    "clips": 25,
    "authorFrequency": 131.6,
    "frequency": 129.69619885492193,
-   "steadyReadings": 27,
+   "steadyReadings": 23,
    "useInFit": true
   },
   {
@@ -179,8 +179,8 @@
    "thicknessMm": 225,
    "clips": 24,
    "authorFrequency": 129.8,
-   "frequency": 129.0119872650699,
-   "steadyReadings": 14,
+   "frequency": 128.47682784510306,
+   "steadyReadings": 13,
    "useInFit": true
   },
   {
@@ -244,7 +244,7 @@
    "thicknessMm": 225,
    "clips": 15,
    "authorFrequency": 129.5,
-   "frequency": 128.1756871928838,
+   "frequency": 128.17568719288394,
    "steadyReadings": 12,
    "useInFit": true
   },
@@ -270,7 +270,7 @@
    "thicknessMm": 225,
    "clips": 15,
    "authorFrequency": 127.4,
-   "frequency": 128.58855116924906,
+   "frequency": 128.59918105368487,
    "steadyReadings": 9,
    "useInFit": true
   },
@@ -338,7 +338,7 @@
    "set": "karnis",
    "file": "35.wav",
    "thicknessMm": 35,
-   "frequency": 965.0171327290924,
+   "frequency": 965.0166284335271,
    "steadyReadings": 1,
    "useInFit": true
   },
@@ -354,15 +354,15 @@
    "set": "karnis",
    "file": "60.wav",
    "thicknessMm": 60,
-   "frequency": 532.4845266409283,
-   "steadyReadings": 1,
+   "frequency": 545.3766290905548,
+   "steadyReadings": 0,
    "useInFit": true
   },
   {
    "set": "karnis",
    "file": "80.wav",
    "thicknessMm": 80,
-   "frequency": 373.82750202840487,
+   "frequency": 373.82166056805744,
    "steadyReadings": 1,
    "useInFit": true
   },
@@ -379,8 +379,8 @@
    "file": "natgeo_45mm_v3O9vNi-dkA_0000-0252_full.opus",
    "thicknessMm": 45,
    "rangeMm": null,
-   "frequency": 760.9787072768452,
-   "steadyReadings": 291,
+   "frequency": 760.801091741575,
+   "steadyReadings": 278,
    "useInFit": true
   },
   {
@@ -401,7 +401,7 @@
    "thicknessMm": 78,
    "rangeMm": null,
    "frequency": 445.9363643354479,
-   "steadyReadings": 17,
+   "steadyReadings": 15,
    "useInFit": false
   },
   {
@@ -427,13 +427,13 @@
    "file": "hiidenvesi_66mm-caption_biDStDeFI8k_0245-0250_c2-523Hz.opus",
    "thicknessMm": 66,
    "rangeMm": null,
-   "frequency": 546.4550567005906,
+   "frequency": 546.6372890396489,
    "steadyReadings": 0,
    "useInFit": false
   }
  ],
  "romeynEventAgreement": {
   "accepted": 723,
-  "within10pct": 507
+  "within10pct": 512
  }
 }
