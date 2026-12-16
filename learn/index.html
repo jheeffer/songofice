@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How Song of Ice works</title>
+  <meta name="description" content="An interactive course on the physics and calculations behind Song of Ice: sound, spectra, strike detection, why ice sings, and how much it holds.">
+  <meta name="theme-color" content="#0e2a3b">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="learn.css">
+  <script type="module" src="js/course.js"></script>
+</head>
+<body>
+<header class="top">
+  <button id="tocToggle" class="icon-btn" type="button" aria-expanded="false" aria-controls="toc" aria-label="Chapters">☰</button>
+  <a class="brand" href="#start">How Song of Ice works</a>
+  <a class="small app-link" href="../">Open the app</a>
+</header>
+
+<div class="layout">
+<nav id="toc" aria-label="Chapters">
+  <ol></ol>
+  <div class="progress"><div class="bar"><div id="progressBar"></div></div><span id="progressText" class="small"></span></div>
+  <p id="calibration" class="small"></p>
+  <button id="reset" class="link small" type="button">Start over</button>
+</nav>
+
+<main>
+
+<!-- ================================================================ -->
+<article id="start" data-ch data-title="Start here">
+  <h1>Listening to ice</h1>
+  <p class="lead">Strike clear ice with a stone and it answers with a tone: a laser-like <em>pjiu</em> on thin ice, a deeper hum on thick ice.
+    Song of Ice listens to that tone and turns it into a thickness and an estimate of what the ice can carry. This course shows, from scratch, every step of how.</p>
+
+  <section class="card">
+    <h2>Your first prediction</h2>
+    <p>Below are two strikes on ice, made with the physics you'll learn in chapter 5. One is on 3 cm ice, the other on 12 cm. Listen to both.</p>
+    <div data-widget="hear" data-mode="pair"></div>
+    <div class="predict" data-id="first">
+      <p><b>Predict:</b> which one is on thicker ice?</p>
+      <button type="button" data-v="A">A</button> <button type="button" data-v="B">B</button>
+    </div>
+    <div class="reveal">
+      <p><b>B is the thicker ice.</b> Its tone is lower: about 290 Hz against 1140 Hz. Four times the thickness gives a quarter of the frequency,
+        two octaves down. Whether you got it right or not, you now have a question in your head: <em>why</em> should thicker ice sing lower,
+        and why exactly four times? That question is what this course answers.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>The route</h2>
+    <p>The app does six things, and each chapter takes one of them:</p>
+    <ol class="route">
+      <li><a href="#sound">Sound and frequency</a>: what the microphone records.</li>
+      <li><a href="#spectrum">Spectrum</a>: which tones are in a sound.</li>
+      <li><a href="#strikes">Finding the strikes</a> in a stream of sound.</li>
+      <li><a href="#tone">Finding the ice's tone</a> in a strike.</li>
+      <li><a href="#plate">Why ice sings</a>: bending waves meet the air.</li>
+      <li><a href="#thickness">From tone to thickness</a>: h = C / f, and how C is chosen.</li>
+      <li><a href="#hold">Will it hold?</a> Why capacity goes with thickness squared.</li>
+      <li><a href="#salt">Salt in the ice</a> (extra, not in the app).</li>
+      <li><a href="#lab">Put it together</a>: the whole chain, live.</li>
+    </ol>
+    <svg class="pipeline" viewBox="0 0 720 90" role="img" aria-label="Sound, then strikes, then spectrum, then tone f, then thickness h = C / f, then capacity P = k h squared">
+      <g class="pl">
+        <rect x="2" y="20" width="100" height="48" rx="8"/><text x="52" y="49">sound</text>
+        <rect x="122" y="20" width="100" height="48" rx="8"/><text x="172" y="49">strikes</text>
+        <rect x="242" y="20" width="100" height="48" rx="8"/><text x="292" y="49">spectrum</text>
+        <rect x="362" y="20" width="100" height="48" rx="8"/><text x="412" y="49">tone f</text>
+        <rect x="482" y="20" width="110" height="48" rx="8"/><text x="537" y="49">h = C / f</text>
+        <rect x="612" y="20" width="106" height="48" rx="8"/><text x="665" y="49">P = k·h²</text>
+      </g>
+      <g class="arr"><path d="M104 44h16M224 44h16M344 44h16M464 44h16M594 44h16"/></g>
+      <g class="chn"><text x="52" y="84">ch 1</text><text x="172" y="84">ch 3</text><text x="292" y="84">ch 2, 4</text><text x="412" y="84">ch 4</text><text x="537" y="84">ch 5, 6</text><text x="665" y="84">ch 7</text></g>
+    </svg>
+  </section>
+
+  <section class="card">
+    <h2>How to learn with this course</h2>
+    <ul class="how">
+      <li><b>Predict first.</b> Before most experiments you'll be asked what you expect. A wrong guess is fine; it makes the answer stick.</li>
+      <li><b>Play.</b> Every formula has a slider or a sound. Several use your microphone with exactly the code the app runs.</li>
+      <li><b>Recall.</b> Each chapter opens with a warm-up of questions from earlier chapters, chosen from the ones you found hardest.</li>
+      <li><b>Say how sure you are.</b> After each answer you tell us if you were sure or guessing. The sidebar shows whether your confidence matches your accuracy.</li>
+      <li><b>Explain it back.</b> Short prompts ask you to write an idea in your own words, then compare with ours.</li>
+      <li><b>Tap <span data-term="frequency">underlined words</span></b> for a definition.</li>
+    </ul>
+    <p>You need no maths beyond multiplying and dividing. Logarithms and square roots are explained when they appear. Expect about two hours, in as many sittings as you like; your progress is saved in this browser.</p>
+    <p class="note"><b>Honest labels.</b> Some steps rest on measurements, some on published models, some on choices we made. The course says which is which.
+      Boxes marked <span class="tag-own">our own calculation</span> are not from a published source.</p>
+  </section>
+</article>
+
+<!-- ================================================================ -->
+<article id="sound" data-ch data-title="Sound and frequency" hidden>
+  <h1>1 · Sound and frequency</h1>
+  <p class="goals"><b>After this chapter you can</b> explain what a microphone records, convert between frequency and period, and read a level in decibels.</p>
+
+  <section class="card">
+    <h2>Sound is air being pushed</h2>
+    <p>When ice vibrates, it pushes the air above it back and forth. Those pushes travel outward as tiny pressure changes, about 331 metres per second in air at 0 °C.
+      A microphone is a thin membrane that moves with them, and turns the movement into a voltage. The phone measures that voltage many times per second
+      (usually 48,000: the <span data-term="samplerate">sample rate</span>) and stores each measurement as a number between −1 and +1, a <span data-term="sample">sample</span>.</p>
+    <p>So to the app, sound is just a long list of numbers. Everything that follows is arithmetic on that list.</p>
+  </section>
+
+  <section class="card">
+    <h2>Frequency and pitch</h2>
+    <div class="predict" data-id="octave">
+      <p><b>Predict:</b> if you double the frequency of a tone, what do you hear?</p>
+      <button type="button" data-v="a">A tone twice as loud</button> <button type="button" data-v="b">The same note, higher</button> <button type="button" data-v="c">A completely different sound</button>
+    </div>
+    <div class="reveal">
+      <p>Try it: set 220 Hz, play, then 440 Hz. Doubling the frequency gives the "same" note one <span data-term="octave">octave</span> higher, not a louder one.
+        Loudness is the <span data-term="amplitude">amplitude</span>, the size of the wiggle.</p>
+    </div>
+    <div data-widget="tone"></div>
+    <p>The <span data-term="frequency">frequency</span> f is how many times per second the wave repeats. The <span data-term="period">period</span> T is how long one repeat takes:</p>
+    <div class="formula"><math display="block"><mi>T</mi><mo>=</mo><mfrac><mn>1</mn><mi>f</mi></mfrac></math></div>
+    <div class="worked">
+      <h3>Worked example</h3>
+      <p class="step">A 500 Hz tone: T = 1 / 500 s = 0.002 s = <b>2 ms</b>.</p>
+      <h3>Your turn</h3>
+      <p class="step">Ice 100 mm thick sings near 343 Hz. Its period, in ms: <input type="text" inputmode="decimal" data-answer="2.915" data-tol="0.02" size="6"> ms
+        <span class="hint small" hidden>T = 1/343 s; multiply by 1000 for ms.</span></p>
+      <p class="after">Right: 2.92 ms. At 48,000 samples per second, that's 140 samples per period.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Loudness on a log scale: decibels</h2>
+    <p>Our ears, and the app, deal with sounds that differ in size by factors of a million. Writing such ratios as plain numbers is clumsy,
+      so we use <span data-term="decibel">decibels</span>: each factor of 10 in amplitude adds 20 dB.</p>
+    <div class="formula"><math display="block"><mi>L</mi><mo>=</mo><mn>20</mn><mo>·</mo><msub><mi>log</mi><mn>10</mn></msub><mo>(</mo><mfrac><mi>A</mi><msub><mi>A</mi><mi>ref</mi></msub></mfrac><mo>)</mo><mtext> dB</mtext></math></div>
+    <p>With A<sub>ref</sub> = 1, the largest value the recording can hold, the unit is <span data-term="dbfs">dBFS</span>. Drag the slider:</p>
+    <div data-widget="decibel"></div>
+    <p class="small">The log₁₀ of a number asks "10 to what power gives this?" log₁₀(1000) = 3, log₁₀(0.01) = −2, log₁₀(2) ≈ 0.301.</p>
+  </section>
+
+  <section class="card lab">
+    <h2>Lab: your own voice</h2>
+    <p>Turn on the microphone and hum, whistle, or tap the table. The trace is the raw list of samples; the number is the level the app would measure, in dBFS.
+      Find your period: a hum near 120 Hz repeats every 8 ms or so.</p>
+    <div data-widget="scope"></div>
+  </section>
+
+  <div class="explain" data-id="sound">
+    <p><b>Explain it in your own words:</b> what does "−20 dBFS" tell you about a sound?</p>
+    <textarea rows="3" placeholder="Write a sentence or two…"></textarea>
+    <button type="button" class="link">Compare with our explanation</button>
+    <p class="model">Its amplitude is one tenth of the largest value the recording can hold (20 dB = factor 10). Negative dBFS means "below full scale"; 0 dBFS is the ceiling.</p>
+  </div>
+
+  <section class="card check"><h2>Check yourself</h2>
+    <div class="quiz" data-q="s1"></div><div class="quiz" data-q="s2"></div><div class="quiz" data-q="s3"></div><div class="quiz" data-q="s4"></div>
+  </section>
+  <section class="card key"><h2>Key ideas</h2><ul>
+    <li>A recording is a list of samples, 48,000 per second.</li>
+    <li>T = 1 / f. Doubling f is one octave up.</li>
+    <li>Decibels: 20·log₁₀ of an amplitude ratio. +6 dB ≈ ×2, +20 dB = ×10.</li>
+  </ul></section>
+</article>
+
+<!-- ================================================================ -->
+<article id="spectrum" data-ch data-title="Spectrum" hidden>
+  <h1>2 · Spectrum: which tones are in a sound</h1>
+  <div class="warmup"></div>
+  <p class="goals"><b>After this chapter you can</b> explain what a spectrum shows, how the app computes one, and why it uses windows, zero padding and averaging.</p>
+
+  <section class="card">
+    <h2>Any sound is a sum of pure tones</h2>
+    <p>A strike is not a clean sine wave: it is a thump, a ring and some noise at once. Joseph Fourier showed (from 1807 on) that practically any signal can be built by adding
+      sine waves of different frequencies and sizes. Build one yourself: the top plot is the sum, the bottom one lists the ingredients. That list of ingredients is the
+      <span data-term="spectrum">spectrum</span>.</p>
+    <div data-widget="fourier"></div>
+    <div class="predict" data-id="fourier">
+      <p><b>Predict:</b> you add a second tone at exactly 3× the frequency of the first. Does the pitch you hear change?</p>
+      <button type="button" data-v="a">Yes, it jumps up</button> <button type="button" data-v="b">The pitch stays, the colour changes</button>
+    </div>
+    <div class="reveal"><p>The pitch stays: the combination still repeats at the lower frequency. What changes is the timbre (the "colour"). That's why
+      a flute and a violin playing the same note sound different: same lowest frequency, different ingredients above it.</p></div>
+  </section>
+
+  <section class="card">
+    <h2>How a computer finds the ingredients</h2>
+    <p>To find out how much of, say, 400 Hz is in a signal, multiply the signal sample by sample with a 400 Hz test wave and add it all up.
+      If the signal contains 400 Hz, the products are mostly positive and the sum is large; if not, they cancel out. Do that for many test frequencies and you have the spectrum.
+      The <span data-term="fft">FFT</span> is a clever recipe that does this for N/2 + 1 test frequencies at once, so fast that the app does it dozens of times per second.</p>
+    <p>The test frequencies are evenly spaced. The spacing, the <span data-term="bin">bin</span> width, is</p>
+    <div class="formula"><math display="block"><mi>Δ</mi><mi>f</mi><mo>=</mo><mfrac><msub><mi>f</mi><mi>s</mi></msub><mi>N</mi></mfrac></math></div>
+    <p>with f<sub>s</sub> the sample rate and N the number of points. Explore it:</p>
+    <div data-widget="fftlab"></div>
+    <ul>
+      <li><b>Leakage.</b> Set the window to "none" and the tone to a frequency between two bins: the energy smears over many bins.
+        Cutting a chunk out of a sound puts sharp edges at its ends, and sharp edges contain every frequency. The <span data-term="window">Hann window</span>
+        fades the chunk in and out, and the smear mostly disappears. The app always uses it.</li>
+      <li><b>Resolution vs. padding.</b> The app takes chunks of 4096 samples (85 ms at 48 kHz) and pads each with zeros to N = 16,384.
+        The padding gives bins 2.93 Hz apart, but two tones closer than about f<sub>s</sub> / 4096 ≈ 12 Hz still blur into one. Padding draws the same curve more finely; it doesn't sharpen it.</li>
+    </ul>
+    <p>The app then averages the spectra of chunks that overlap by half (<span data-term="welch">Welch's method</span>, <code>welchPower</code> in the app's
+      <a href="https://github.com/jheeffer/songofice/blob/main/js/dsp.js" target="_blank" rel="noopener">dsp.js</a>). Random noise averages out; a real tone stays.</p>
+  </section>
+
+  <section class="card">
+    <h2>Reading between the bins</h2>
+    <p>The true peak usually falls between two bins. The app fits a parabola through the highest bin and its two neighbours (on the dB scale) and takes the top of the parabola.
+      Drag the true frequency and compare:</p>
+    <div data-widget="parabola"></div>
+    <details class="deeper"><summary>The formula</summary>
+      <p>With levels a, b, c (in dB) at bins k−1, k, k+1, the top of the parabola is at bin k + δ with</p>
+      <div class="formula"><math display="block"><mi>δ</mi><mo>=</mo><mfrac><mrow><mn>0.5</mn><mo>(</mo><mi>a</mi><mo>−</mo><mi>c</mi><mo>)</mo></mrow><mrow><mi>a</mi><mo>−</mo><mn>2</mn><mi>b</mi><mo>+</mo><mi>c</mi></mrow></mfrac></math></div>
+      <p>clamped to ±0.5. Frequency = (k + δ)·Δf. This is <code>findPeak</code> in dsp.js.</p>
+    </details>
+  </section>
+
+  <section class="card lab">
+    <h2>Lab: whistle a peak</h2>
+    <p>Whistle a steady note. The spectrum shows one tall, narrow peak: that's your whistle's frequency. Now say "shhh": a broad hill and no peak. Ice tones look like whistles, impacts like "shhh".</p>
+    <div data-widget="livespec"></div>
+  </section>
+
+  <div class="explain" data-id="spectrum">
+    <p><b>Explain it in your own words:</b> why does the app pad 4096 samples to 16,384 if that doesn't improve resolution?</p>
+    <textarea rows="3" placeholder="Write a sentence or two…"></textarea>
+    <button type="button" class="link">Compare with our explanation</button>
+    <p class="model">Because the job is to read the position of one peak precisely, not to separate two close peaks. Padding samples the peak's curve every 2.9 Hz instead of every 11.7 Hz, and the parabola then pins down its top between those points.</p>
+  </div>
+
+  <section class="card check"><h2>Check yourself</h2>
+    <div class="quiz" data-q="p1"></div><div class="quiz" data-q="p2"></div><div class="quiz" data-q="p3"></div><div class="quiz" data-q="p4"></div>
+  </section>
+  <section class="card key"><h2>Key ideas</h2><ul>
+    <li>A spectrum lists how much of each frequency a sound contains. Tones are narrow peaks.</li>
+    <li>Bin width Δf = f<sub>s</sub>/N. The app: 4096-sample Hann chunks, padded to 16,384, overlapping by half, averaged.</li>
+    <li>A parabola through three bins locates the peak between bins.</li>
+  </ul></section>
+</article>
+
+<!-- ================================================================ -->
+<article id="strikes" data-ch data-title="Finding the strikes" hidden>
+  <h1>3 · Finding the strikes</h1>
+  <div class="warmup"></div>
+  <p class="goals"><b>After this chapter you can</b> follow how the app decides when a strike starts and ends, and why it rejects some sounds.</p>
+
+  <section class="card">
+    <h2>Why look for strikes at all?</h2>
+    <p>Out on the ice, most of what the microphone hears is wind, voices and footsteps. The ice's tone is only there for a fraction of a second after each strike.
+      So the app first cuts the stream into "events", and analyses only those. Each step below is in <code>IceAnalyzer</code>
+      (<a href="https://github.com/jheeffer/songofice/blob/main/js/analyzer.js" target="_blank" rel="noopener">analyzer.js</a>).</p>
+    <ol class="steps">
+      <li><b>High-pass filter at 60 Hz.</b> Removes rumble and handling noise below anything ice of up to half a metre would sing.</li>
+      <li><b>Level per hop.</b> Every <span data-term="hop">hop</span> of 512 samples (about 11 ms), compute the <span data-term="rms">RMS</span> level in dBFS.</li>
+      <li><b>Background.</b> The <span data-term="percentile">20th percentile</span> of the hop levels in the last second.
+        A low percentile, not the average, so loud moments don't raise it; not the minimum, so one freak quiet hop doesn't lower it.</li>
+      <li><b>Onset.</b> A hop at least 12 dB above the background (about 4× the amplitude) starts an event.</li>
+      <li><b>End.</b> The event ends when the level stays within 4 dB of the background for 6 hops, or falls 30 dB below its own peak, or after 1 s, or when a new onset arrives (a fresh rise of 12 dB inside the event).</li>
+      <li><b>Gates.</b> The event is accepted as a strike only if it rose at least 15 dB above the background (<span data-term="snr">SNR</span>), reached −45 dBFS
+        (the "Sensitivity" setting), lasted 60 ms, and has a tonal peak of at least 6 dB <span data-term="prominence">prominence</span> (chapter 4).</li>
+    </ol>
+    <p class="note">These thresholds are marked as guesses in the app's code: they were set by listening to recordings, not tuned on a large field data set.</p>
+  </section>
+
+  <section class="card">
+    <h2>Experiment: be the detector</h2>
+    <p>Below is a made-up recording of six seconds: four strikes on 60 mm ice, a knock on a boot and a cough-like burst, in wind. It runs through the app's real detector.
+      Green = accepted strike, red = rejected (with the reason). Change the settings and watch what happens. Look closely at the knock and the cough: do they get through?</p>
+    <div class="predict" data-id="threshold">
+      <p><b>Predict:</b> you lower the strike threshold from 12 dB to 4 dB. What happens?</p>
+      <button type="button" data-v="a">More real strikes found</button> <button type="button" data-v="b">The wind itself starts to trigger events</button> <button type="button" data-v="c">Nothing changes</button>
+    </div>
+    <div class="reveal"><p>The wind starts to cross the threshold, so the detector fires on gusts. Most get rejected by the later gates, but some
+      strike events get cut into pieces. Every threshold is a trade-off between missing real strikes and accepting fake ones.
+      Notice too that the cough is accepted with a "tone" near 1 kHz: the gates alone can't tell it from ice. That is why the next chapter lets several strikes vote.</p></div>
+    <div data-widget="strikes"></div>
+  </section>
+
+  <section class="card lab">
+    <h2>Lab: detect your own strikes</h2>
+    <p>Turn on the microphone and tap a glass, a pan or the table with a spoon. The app's detector runs live: a bar per hop, the grey line is the background,
+      the dashed line the onset threshold. Glasses and pans have a clear tone, so they usually pass; a tap on wood often fails the "no tone" gate.</p>
+    <div data-widget="livestrikes"></div>
+  </section>
+
+  <section class="card check"><h2>Check yourself</h2>
+    <div class="quiz" data-q="k1"></div><div class="quiz" data-q="k2"></div><div class="quiz" data-q="k3"></div>
+  </section>
+  <section class="card key"><h2>Key ideas</h2><ul>
+    <li>Background = 20th percentile of the last second's hop levels.</li>
+    <li>Onset: +12 dB. Accept only with SNR ≥ 15 dB, peak ≥ −45 dBFS, ≥ 60 ms, and a tone.</li>
+    <li>All of these are tuning choices with trade-offs, not laws of physics.</li>
+  </ul></section>
+</article>
+
+<!-- ================================================================ -->
+<article id="tone" data-ch data-title="Finding the tone" hidden>
+  <h1>4 · Finding the ice's tone</h1>
+  <div class="warmup"></div>
+  <p class="goals"><b>After this chapter you can</b> compute a peak's prominence, say which peak the app picks and why, and explain how several strikes become one reading.</p>
+
+  <section class="card">
+    <h2>Step 1: take away the background</h2>
+    <p>The app computes the spectrum of each strike (chapter 2), and also the spectrum of the last 2 seconds of sound <em>without</em> a strike.
+      It subtracts the second from the first, keeping at least 0.1% of the original in each bin so nothing goes negative. What's left is what the strike added.
+      A steady hum, a fridge or a rumbling engine disappears; the ice's tone doesn't.</p>
+  </section>
+
+  <section class="card">
+    <h2>Step 2: which peak is the tone?</h2>
+    <p>A strike's spectrum has several peaks: the tone, the thump of the impact, a ring of the stone or hammer, clicks. The app scores each local maximum between 100 and 3000 Hz.</p>
+    <p><b><span data-term="prominence">Prominence</span></b> is how far a peak sticks out of its neighbourhood: its level minus the <span data-term="median">median</span> level
+      from half an <span data-term="octave">octave</span> below to half an octave above (leaving out ±6% around the peak itself). A broad hill has little prominence; a ringing tone has a lot.</p>
+    <p>Peaks with at least 4 dB prominence compete on</p>
+    <div class="formula"><math display="block"><mtext>score</mtext><mo>=</mo><mtext>prominence</mtext><mo>+</mo><mn>0.7</mn><mo>×</mo><mtext>level</mtext></math></div>
+    <p>and the highest score wins. Click any peak to see its numbers:</p>
+    <div data-widget="prominence"></div>
+    <p><b>Why not just the most prominent peak?</b> On recordings of lake ice with a drilled thickness, the ice tone was usually the loudest peak by 10–20 dB,
+      while the most prominent one was often a weak, narrow hammer ring or rattle. Picking by prominence found the right tone in 56% of those clips; picking by loudness in 92%.
+      Pure loudness, though, lost one clip to a 130 Hz rumble, so the score mixes both, with weight 0.7 on the level. Both numbers come from tests reported in the app's
+      <a href="https://github.com/jheeffer/songofice/blob/main/docs/calibration/README.md" target="_blank" rel="noopener">calibration notes</a>; the weight 0.7 is a tuning choice.</p>
+  </section>
+
+  <section class="card">
+    <h2>Step 3: let several strikes vote</h2>
+    <p>On test recordings only about 60% of single strikes put their winning peak on the ice's tone. But the tone is the one thing that <em>repeats</em> from strike to strike;
+      thumps and clicks wander. So the app:</p>
+    <ol class="steps">
+      <li>keeps the accepted strikes of the last 4 seconds;</li>
+      <li>scales each strike's spectrum so its total power from 100 to 3000 Hz is 1 (loud strikes don't outvote quiet ones);</li>
+      <li>adds them up and picks the best peak of the sum, by the same score: that's the reading f;</li>
+      <li>counts how many strikes have their own peak within 8% of f: the <em>agreement</em>.</li>
+    </ol>
+    <p>The reading is called <b>steady</b> once at least 3 strikes are used, the summed peak has at least 8 dB prominence, and at least 40% of strikes agree.
+      The confidence bar is <code>agreement × prominence factor × strike-count factor</code>, a rule of thumb, not a probability.</p>
+    <div data-widget="aggregate"></div>
+  </section>
+
+  <div class="explain" data-id="tone">
+    <p><b>Explain it in your own words:</b> why can a single strike be wrong, while three strikes together are usually right?</p>
+    <textarea rows="3" placeholder="Write a sentence or two…"></textarea>
+    <button type="button" class="link">Compare with our explanation</button>
+    <p class="model">Each strike's spectrum has the ice tone plus random extras (thump, click, ring of the striker) that can win on their own. The ice tone is at the same place every time, the extras aren't, so adding spectra piles up the tone and spreads out the rest.</p>
+  </div>
+
+  <section class="card check"><h2>Check yourself</h2>
+    <div class="quiz" data-q="t1"></div><div class="quiz" data-q="t2"></div><div class="quiz" data-q="t3"></div><div class="quiz" data-q="t4"></div>
+  </section>
+  <section class="card key"><h2>Key ideas</h2><ul>
+    <li>Strike spectrum minus background spectrum.</li>
+    <li>Prominence = level − median of the surrounding octave. Winner: highest prominence + 0.7 × level, with prominence ≥ 4 dB.</li>
+    <li>Several strikes, normalised and summed; steady at ≥ 3 strikes, ≥ 8 dB, ≥ 40% agreement.</li>
+  </ul></section>
+</article>
+
+<!-- ================================================================ -->
+<article id="plate" data-ch data-title="Why ice sings" hidden>
+  <h1>5 · Why ice sings</h1>
+  <div class="warmup"></div>
+  <p class="goals"><b>After this chapter you can</b> derive, step by step, why the tone's frequency is inversely proportional to the ice's thickness, and compute the constant.</p>
+
+  <section class="card">
+    <h2>A puzzle first</h2>
+    <p>A guitar string sings at a frequency set by its length. Could a lake do the same? A lake 1 km across would then sing at fractions of a hertz, far below hearing.
+      Yet the tone we hear doesn't depend on the lake's size, only on the ice's thickness. So it can't be the lake ringing like a string. Something else picks the frequency.
+      (This argument is from <a href="https://www.pimpelforum.se/icesafe/Iskunskap.html" target="_blank" rel="noopener">Iskunskap</a>, section 4.)</p>
+  </section>
+
+  <section class="card">
+    <h2>Waves have a speed</h2>
+    <p>Every wave has a frequency f, a <span data-term="wavelength">wavelength</span> λ (crest to crest) and a speed. In one period the wave moves one wavelength, so</p>
+    <div class="formula"><math display="block"><mi>c</mi><mo>=</mo><mi>f</mi><mo>·</mo><mi>λ</mi></math></div>
+    <p>Sound in air has the same speed for every frequency: c ≈ 331 m/s at 0 °C. A 343 Hz tone in air has λ = 331 / 343 ≈ 0.97 m.</p>
+  </section>
+
+  <section class="card">
+    <h2>Ice carries bending waves</h2>
+    <p>Hit the ice and it bends, and the bend runs outward like a ripple: a <span data-term="bending">bending wave</span>. How fast it runs depends on how stiff the ice is
+      against bending, and how heavy.</p>
+    <h3>Stiffness grows with thickness cubed</h3>
+    <p>When you bend a plank, one side is stretched and the other squeezed. Material far from the middle stretches most and also has the longest lever arm.
+      Both effects grow with the distance from the middle, and adding them up across the thickness gives h³ (the integral of z² from −h/2 to h/2 is h³/12).
+      For a plate, the <span data-term="stiffness">bending stiffness</span> is</p>
+    <div class="formula"><math display="block"><mi>D</mi><mo>=</mo><mfrac><mrow><mi>E</mi><mo>·</mo><msup><mi>h</mi><mn>3</mn></msup></mrow><mrow><mn>12</mn><mo>(</mo><mn>1</mn><mo>−</mo><msup><mi>ν</mi><mn>2</mn></msup><mo>)</mo></mrow></mfrac></math></div>
+    <p>with E the <span data-term="young">Young's modulus</span> (how stiff the material is) and ν <span data-term="poisson">Poisson's ratio</span>
+      (a plate can't narrow sideways as freely as a plank, which makes it slightly stiffer: the 1 − ν²). This is the standard thin-plate (Kirchhoff) result.</p>
+    <div data-widget="stiffness"></div>
+  </section>
+
+  <section class="card">
+    <h2>Deriving the wave speed</h2>
+    <p>Follow the steps; each one is short. You can reveal any step, but try first.</p>
+    <div class="derive">
+      <p class="dstep"><b>1. Newton for a plate.</b> A small patch of ice has mass ρh per square metre (ρ = <span data-term="density">density</span>). Bending pushes it back with a force
+        per square metre of D times the fourth derivative of the deflection w in space. Mass × acceleration = force:</p>
+      <div class="formula"><math display="block"><mi>ρ</mi><mi>h</mi><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>w</mi></mrow><mrow><mo>∂</mo><msup><mi>t</mi><mn>2</mn></msup></mrow></mfrac><mo>=</mo><mo>−</mo><mi>D</mi><mfrac><mrow><msup><mo>∂</mo><mn>4</mn></msup><mi>w</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>4</mn></msup></mrow></mfrac></math></div>
+      <p class="small">Don't worry about the ∂ symbols: "∂²/∂t²" means "how fast the speed changes", and each ∂/∂x means "how fast it changes along the ice".</p>
+      <p class="dstep"><b>2. Try a wave.</b> Put in w = sin(kx − ωt), with ω = 2πf and k = 2π/λ. Each time-derivative brings out a factor ω, each space-derivative a k
+        (with signs that work out). Two time-derivatives give ω², four space-derivatives give k⁴:</p>
+      <button type="button" class="show-step link">Show the result</button>
+      <div class="formula" hidden><math display="block"><mi>ρ</mi><mi>h</mi><mo>·</mo><msup><mi>ω</mi><mn>2</mn></msup><mo>=</mo><mi>D</mi><mo>·</mo><msup><mi>k</mi><mn>4</mn></msup></math></div>
+      <p class="dstep"><b>3. Speed.</b> The wave's speed is c<sub>B</sub> = f·λ = ω/k. From step 2, k² = ω·√(ρh/D). So:</p>
+      <button type="button" class="show-step link">Show the result</button>
+      <div class="formula" hidden><math display="block"><msub><mi>c</mi><mi>B</mi></msub><mo>=</mo><mfrac><mi>ω</mi><mi>k</mi></mfrac><mo>=</mo><msqrt><mi>ω</mi></msqrt><mo>·</mo><msup><mrow><mo>(</mo><mfrac><mi>D</mi><mrow><mi>ρ</mi><mi>h</mi></mrow></mfrac><mo>)</mo></mrow><mrow><mn>1</mn><mo>/</mo><mn>4</mn></mrow></msup></math></div>
+      <p>The speed grows with the square root of frequency: high notes run faster than low ones. That is <span data-term="dispersion">dispersion</span>.
+        And it grows with thickness, because D/(ρh) ∝ h².</p>
+    </div>
+    <div class="predict" data-id="pjiu">
+      <p><b>Predict:</b> you stand 30 m from a friend who strikes the ice. High notes in the ice travel faster than low notes. What do you hear?</p>
+      <button type="button" data-v="a">A rising sweep</button> <button type="button" data-v="b">A falling sweep</button> <button type="button" data-v="c">One steady note</button>
+    </div>
+    <div class="reveal"><p>A falling sweep: high frequencies arrive first, low ones after. That's the laser-like <em>pjiu</em> of thin ice. (Strictly, a burst moves at the
+      <span data-term="groupspeed">group speed</span>, which for bending waves is twice c<sub>B</sub>, but it still grows with √f.) Researchers recording lake ice with a microphone
+      report both this dispersive chirp and a steady tone (<a href="https://doi.org/10.1016/j.coldregions.2023.103875" target="_blank" rel="noopener">Romeyn &amp; Hanssen 2023</a>).</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Coincidence: where ice and air agree</h2>
+    <p>Here's the picture that answers the puzzle. Slide the thickness and temperature:</p>
+    <div data-widget="dispersion"></div>
+    <p>The air's speed is a flat line; the bending wave's speed is a rising line. They cross at one frequency, the <span data-term="coincidence">coincidence frequency</span> f<sub>c</sub>.
+      Why does that one matter? Look at the ice from above, with the air on top:</p>
+    <div data-widget="coincidence"></div>
+    <ul>
+      <li><b>Below f<sub>c</sub></b> the ice wave is slower than sound. Its crests are closer together than any air wave of that frequency can be, so the air just sloshes back and forth
+        locally, and almost no sound leaves.</li>
+      <li><b>At f<sub>c</sub></b> crests in ice and air line up exactly, and the ice feeds a sound wave that runs along the surface: very efficient, and aimed at a listener standing on the ice.</li>
+      <li><b>Above f<sub>c</sub></b> sound leaves at an angle, upward, and less efficiently.</li>
+    </ul>
+    <p>A strike shakes the ice at all frequencies, but the air near the ice mainly hears f<sub>c</sub>. That's the tone. This explanation is the one given by
+      <a href="https://www.pimpelforum.se/icesafe/Iskunskap.html" target="_blank" rel="noopener">Iskunskap</a> (Lundmark Akustik), who calls it "probably" coincidence; the
+      "monochromatic air-coupled flexural wave" of Romeyn &amp; Hanssen is the same idea.</p>
+  </section>
+
+  <section class="card">
+    <h2>The formula</h2>
+    <p>Set c<sub>B</sub> = c (the speed of sound in air) and solve for f. Try it yourself first: square the speed from step 3 and isolate ω.</p>
+    <button type="button" class="show-step link">Show the algebra</button>
+    <div hidden>
+      <div class="formula"><math display="block"><msup><mi>c</mi><mn>2</mn></msup><mo>=</mo><mi>ω</mi><msqrt><mfrac><mi>D</mi><mrow><mi>ρ</mi><mi>h</mi></mrow></mfrac></msqrt><mspace width="1em"/><mo>⇒</mo><mspace width="1em"/><msub><mi>ω</mi><mi>c</mi></msub><mo>=</mo><msup><mi>c</mi><mn>2</mn></msup><msqrt><mfrac><mrow><mi>ρ</mi><mi>h</mi></mrow><mi>D</mi></mfrac></msqrt></math></div>
+      <p>Put in D = E h³ / (12(1 − ν²)): ρh/D = 12ρ(1 − ν²)/(E h²), whose square root has a 1/h in front. With f = ω/2π:</p>
+    </div>
+    <div class="formula big"><math display="block"><msub><mi>f</mi><mi>c</mi></msub><mo>·</mo><mi>h</mi><mo>=</mo><mfrac><msup><mi>c</mi><mn>2</mn></msup><mrow><mn>2</mn><mi>π</mi></mrow></mfrac><msqrt><mfrac><mrow><mn>12</mn><mi>ρ</mi><mo>(</mo><mn>1</mn><mo>−</mo><msup><mi>ν</mi><mn>2</mn></msup><mo>)</mo></mrow><mi>E</mi></mfrac></msqrt><mo>=</mo><mi>C</mi></math></div>
+    <p>The right side has no h and no f in it: just air and ice properties. So <b>frequency × thickness is a constant</b>, and h = C / f. Twice as thick, half the frequency.
+      This is the formula Iskunskap's model implies; the site gives the ingredients and a graph rather than the formula written out, so the algebra here is ours.</p>
+    <div class="worked">
+      <h3>Compute C with Iskunskap's values</h3>
+      <p class="small">c = 330 m/s, ρ = 990 kg/m³, ν = 0.3, and an "apparent" E = 2.8 GPa that Iskunskap tuned to fit two measurements.</p>
+      <p class="step">c² / 2π = 330² / 6.283 = <input type="text" inputmode="decimal" data-answer="17332" data-tol="0.01" size="7"> m²/s²
+        <span class="hint small" hidden>330 × 330 = 108,900. Divide by 6.283.</span></p>
+      <p class="after">17,332. Next: 12 × 990 × (1 − 0.09) / 2.8×10⁹ = 3.861×10⁻⁶ s²/m², whose square root is 1.965×10⁻³ s/m.</p>
+      <p class="step">C = 17,332 × 0.001965 = <input type="text" inputmode="decimal" data-answer="34.06" data-tol="0.01" size="6"> Hz·m
+        <span class="hint small" hidden>Multiply. The unit works out as m²/s² × s/m = m/s = Hz·m.</span></p>
+      <p class="after">34.06 Hz·m = <b>34,060 Hz·mm</b>. The app's default, 34,300, is this number rounded up by 0.7%.</p>
+    </div>
+    <p>Play with every ingredient:</p>
+    <div data-widget="hear" data-mode="full"></div>
+  </section>
+
+  <div class="explain" data-id="plate">
+    <p><b>Explain it in your own words:</b> why does thicker ice sing lower?</p>
+    <textarea rows="3" placeholder="Write a sentence or two…"></textarea>
+    <button type="button" class="link">Compare with our explanation</button>
+    <p class="model">Thicker ice is stiffer for its weight, so its bending waves are faster at every frequency. They therefore reach the speed of sound in air, the coincidence point where the ice radiates best, at a lower frequency. Exactly: f·h is a constant.</p>
+  </div>
+
+  <section class="card check"><h2>Check yourself</h2>
+    <div class="quiz" data-q="w1"></div><div class="quiz" data-q="w2"></div><div class="quiz" data-q="w3"></div><div class="quiz" data-q="w4"></div>
+  </section>
+  <section class="card key"><h2>Key ideas</h2><ul>
+    <li>Bending stiffness D ∝ E·h³. Bending waves are dispersive: c<sub>B</sub> ∝ √f.</li>
+    <li>Coincidence: c<sub>B</sub> = c<sub>air</sub>. There the ice radiates into the air best: the tone.</li>
+    <li>f<sub>c</sub>·h = c²/2π · √(12ρ(1 − ν²)/E) = C. With Iskunskap's values, C ≈ 34,060 Hz·mm.</li>
+  </ul></section>
+</article>
+
+<!-- ================================================================ -->
+<article id="thickness" data-ch data-title="Tone to thickness" hidden>
+  <h1>6 · From tone to thickness</h1>
+  <div class="warmup"></div>
+  <p class="goals"><b>After this chapter you can</b> say what sets the constant C, fit C to measurements yourself, and explain why the app offers two values.</p>
+
+  <section class="card">
+    <h2>What's inside C</h2>
+    <div class="formula"><math display="block"><mi>h</mi><mo>=</mo><mfrac><mi>C</mi><mi>f</mi></mfrac><mo>,</mo><mspace width="1em"/><mi>C</mi><mo>∝</mo><mfrac><msup><mi>c</mi><mn>2</mn></msup><msqrt><mi>E</mi></msqrt></mfrac></math></div>
+    <ul>
+      <li><b>The air.</b> Sound is slower in cold air: c ≈ 331.3·√(1 + T/273.15) m/s, with T in °C. Since C ∝ c², colder air means a lower C.</li>
+      <li><b>The ice's stiffness E</b>, as 1/√E. This is the largest uncertainty, as Iskunskap also says. Solid ice has E ≈ 9 GPa
+        (our Hill average of the single-crystal constants measured by <a href="https://doi.org/10.3189/S0022143000030355" target="_blank" rel="noopener">Gammon et al. 1983</a> gives 9.2 GPa).
+        Fitted to sound in the field, ice behaves as if E were 2–4 GPa (<a href="https://doi.org/10.1093/gji/ggac504" target="_blank" rel="noopener">Nziengui-Bâ et al. 2023</a>: 3.4 GPa;
+        <a href="https://doi.org/10.5194/tc-15-2939-2021" target="_blank" rel="noopener">Romeyn et al. 2021</a>: 2.5 GPa on sea ice; Iskunskap: 2.8 GPa). Why so much lower? See "Deeper: the water" below.</li>
+      <li><b>Density and Poisson's ratio</b> enter only under a square root and vary little.</li>
+    </ul>
+    <div data-widget="temperature"></div>
+  </section>
+
+  <section class="card">
+    <h2>Fit C yourself</h2>
+    <p>Here are 11 measurements where the thickness is known: 4 from holes drilled next to the microphone on three lakes near Tromsø
+      (<a href="https://doi.org/10.18710/C2ONEX" target="_blank" rel="noopener">Romeyn 2023 data set</a>), 6 from a
+      <a href="https://www.youtube.com/watch?v=GL1VewYZyTE" target="_blank" rel="noopener">kärnis video</a> with on-screen thickness labels, and one
+      <a href="https://www.youtube.com/watch?v=v3O9vNi-dkA" target="_blank" rel="noopener">gauge reading of 45 mm</a>. Each f is the tone the app itself reads from that recording.
+      Both axes are <span data-term="logscale">log scales</span>, so h = C/f is a straight line and C moves it up and down.</p>
+    <div class="predict" data-id="fitdir">
+      <p><b>Predict:</b> will the best line be above or below Iskunskap's 34,300?</p>
+      <button type="button" data-v="a">Above</button> <button type="button" data-v="b">Below</button> <button type="button" data-v="c">Right on it</button>
+    </div>
+    <div class="reveal"><p>Drag the slider and find out. Aim for the smallest RMS error.</p></div>
+    <div data-widget="fit"></div>
+    <details class="deeper"><summary>Why the best C is a geometric mean</summary>
+      <p>We want every point's <em>ratio</em> error to count equally (10% off at 22 mm matters as much as at 255 mm), so we compare logarithms: the error of point i is
+        ln h<sub>i</sub> − ln(C / f<sub>i</sub>) = ln(f<sub>i</sub>h<sub>i</sub>) − ln C. The sum of squares of these is smallest when ln C is the average of ln(f<sub>i</sub>h<sub>i</sub>).
+        So C is the geometric mean of the eleven f·h values: 31,373 Hz·mm, which the app rounds to 31,400.</p>
+    </details>
+    <p>The app keeps <b>34,300</b> as its default (a choice by the app's author) and offers the fitted <b>31,400</b> in Settings. On these points, 34,300 reads 0–20% too thick,
+      12% RMS; 31,400 is within 6% RMS. Reading too thick is the unsafe direction. Eleven points, nearly all clear ice from a few lakes, is still a small base:
+      neither number is a validated measurement.</p>
+  </section>
+
+  <section class="card deeper-card">
+    <h2>Deeper: the water <span class="tag-own">our own calculation</span></h2>
+    <p>Why does the model need E ≈ 2.8 GPa when solid ice is about 9 GPa? One candidate: the water under the ice. The formula above treats the ice as if it had air on both sides.
+      But a bending ice sheet must also push the water below it back and forth, and that water acts as extra mass. Iskunskap mentions this: water loading "raises the coincidence frequency",
+      and its calculation leaves it out. Romeyn &amp; Hanssen's closed-form solution uses assumed parameters "for the ice, air and water"; we could not read their formula.</p>
+    <p>A bending wave with wavenumber k drags along a layer of water about 1/k deep, adding mass ρ<sub>w</sub>/k per square metre. At coincidence k = ω/c, and step 2 becomes</p>
+    <div class="formula"><math display="block"><mrow><mo>(</mo><mi>ρ</mi><mi>h</mi><mo>+</mo><mfrac><msub><mi>ρ</mi><mi>w</mi></msub><mi>k</mi></mfrac><mo>)</mo></mrow><msup><mi>ω</mi><mn>2</mn></msup><mo>=</mo><mi>D</mi><msup><mi>k</mi><mn>4</mn></msup></math></div>
+    <p>Because 1/k at coincidence is proportional to h, f·h is <em>still</em> a constant: the water changes C but not the 1/h law. Explore what E it takes:</p>
+    <div data-widget="water"></div>
+    <p class="note">With the water included and E ≈ 9 GPa, this gives C ≈ 31,000 Hz·mm, close to the fitted 31,400. That is suggestive, not proof: we used a simple added-mass model,
+      ignored the water's own compressibility only partly, and real lake ice is layered and cracked. Treat it as a plausible explanation of the "apparent E".</p>
+  </section>
+
+  <div class="explain" data-id="thickness">
+    <p><b>Explain it in your own words:</b> the app's reading says 50 mm. Name two reasons it might be off.</p>
+    <textarea rows="3" placeholder="Write a sentence or two…"></textarea>
+    <button type="button" class="link">Compare with our explanation</button>
+    <p class="model">The constant C depends on the ice's effective stiffness (white, layered or cracked ice is softer, so the reading is too thin) and on the air temperature (cold air lowers C). And the analyser might have picked the wrong peak, especially with few strikes. The fitted data set is small and mostly clear ice.</p>
+  </div>
+
+  <section class="card check"><h2>Check yourself</h2>
+    <div class="quiz" data-q="h1"></div><div class="quiz" data-q="h2"></div><div class="quiz" data-q="h3"></div><div class="quiz" data-q="h4"></div>
+  </section>
+  <section class="card key"><h2>Key ideas</h2><ul>
+    <li>h = C / f. C ∝ c²/√E: cold air and soft ice both lower it.</li>
+    <li>Best-fit C on 11 labelled points: 31,373 (geometric mean of f·h). Default 34,300 reads 0–20% too thick there.</li>
+    <li>The effective E (about 2–4 GPa) is the biggest uncertainty; ±10% thickness from it alone.</li>
+  </ul></section>
+</article>
+
+<!-- ================================================================ -->
+<article id="hold" data-ch data-title="Will it hold?" hidden>
+  <h1>7 · Will it hold?</h1>
+  <div class="warmup"></div>
+  <p class="goals"><b>After this chapter you can</b> explain why ice capacity goes with thickness squared, compute it as the app does, and see how errors in thickness grow.</p>
+
+  <section class="card">
+    <h2>Ice breaks by bending</h2>
+    <p>Stand on ice and it sags into a shallow dish under you. The bottom of the ice is stretched, the top squeezed. Ice is far weaker in tension than in compression, so it cracks
+      from below when the stretching <span data-term="stress">stress</span> passes its strength. For a beam or plate of thickness h bent by a <span data-term="moment">moment</span> M (per metre of width),
+      the largest stress is at the surface:</p>
+    <div class="formula"><math display="block"><mi>σ</mi><mo>=</mo><mfrac><mrow><mn>6</mn><mi>M</mi></mrow><msup><mi>h</mi><mn>2</mn></msup></mfrac></math></div>
+    <div data-widget="beam"></div>
+    <p>So doubling h makes the same moment four times less dangerous. Stiffness went with h³ (chapter 5), strength against a given moment goes with h²: one h less, because a thicker plate
+      also has a longer distance from its middle to its surface, where the stress is largest.</p>
+  </section>
+
+  <section class="card">
+    <h2>Ice floating on water</h2>
+    <p>For a plate floating on water, the moment under a load P spread over a small circle of radius b was worked out by Westergaard (1926) for concrete roads on soil, and is used for ice as well.
+      In the form usually quoted in pavement engineering (we didn't read the 1926 original):</p>
+    <div class="formula"><math display="block"><mi>σ</mi><mo>=</mo><mfrac><mrow><mn>3</mn><mo>(</mo><mn>1</mn><mo>+</mo><mi>ν</mi><mo>)</mo><mi>P</mi></mrow><mrow><mn>2</mn><mi>π</mi><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac><mrow><mo>[</mo><mi>ln</mi><mfrac><mi>ℓ</mi><mi>b</mi></mfrac><mo>+</mo><mn>0.6159</mn><mo>]</mo></mrow></math></div>
+    <div class="formula"><math display="block"><mi>ℓ</mi><mo>=</mo><msup><mrow><mo>(</mo><mfrac><mi>D</mi><mrow><msub><mi>ρ</mi><mi>w</mi></msub><mi>g</mi></mrow></mfrac><mo>)</mo></mrow><mrow><mn>1</mn><mo>/</mo><mn>4</mn></mrow></msup></math></div>
+    <p>ℓ is the distance over which the ice spreads the load onto the water (a few metres). The key point: apart from the slowly-changing logarithm, σ ∝ P/h².
+      Set σ equal to the ice's strength and you get</p>
+    <div class="formula big"><math display="block"><mi>P</mi><mo>=</mo><mi>A</mi><mo>·</mo><msup><mi>h</mi><mn>2</mn></msup></math></div>
+    <p>This is the form of the rule proposed by <a href="https://doi.org/10.1139/t71-018" target="_blank" rel="noopener">Gold (1971)</a> and used by ice guidelines, with P in kg and h in cm.
+      The guidelines don't compute A from plate theory; they choose it from experience, with a margin (reviewed by <a href="https://nrc-publications.canada.ca/eng/view/accepted/?id=a845257c-db83-49f6-aca2-23118232ee0e" target="_blank" rel="noopener">Barrette 2015</a>).
+      A then has the unit kg/cm², a stress in disguise: A = 4 kg/cm² is about 0.39 MPa. Freshwater ice beams break at about 1.7 MPa on average
+      (<a href="https://data-ww3.ifremer.fr/BIB/Timco_OBrien_CRST1994.pdf" target="_blank" rel="noopener">Timco &amp; O'Brien 1994</a>: 1.73 ± 0.25 MPa over 1556 tests).</p>
+    <div data-widget="westergaard"></div>
+  </section>
+
+  <section class="card">
+    <h2>How the app chooses A</h2>
+    <p>The app calls A "k" and takes it from published guidelines, with a separate minimum thickness that applies whatever the formula says
+      (<a href="https://github.com/jheeffer/songofice/blob/main/js/load.js" target="_blank" rel="noopener">load.js</a>):</p>
+    <table class="tbl">
+      <thead><tr><th>Risk you accept</th><th>k lake / river</th><th>Minimum, clear / white ice</th></tr></thead>
+      <tbody>
+        <tr><td>Cautious (default)</td><td>4 / 3.5 (<a href="https://docs.transmountain.com/Emergency-Response-Plans/Ice-Safety-Assessment-Guideline.pdf" target="_blank" rel="noopener">Trans Mountain</a>)</td><td>10 / 20 cm (Swedish Lifesaving Society via <a href="https://sportlabbet.se/vintersport/issakerhet/" target="_blank" rel="noopener">Sportlabbet</a>)</td></tr>
+        <tr><td>Accepting some risk</td><td>6 / 5.25</td><td>5 / 7 cm (<a href="https://www.vesi.fi/sv/islaget/" target="_blank" rel="noopener">Syke</a>; 7 is the app's own scaling)</td></tr>
+        <tr><td>High risk</td><td>7 / 6.125 (<a href="https://nrc-publications.canada.ca/eng/view/accepted/?id=a845257c-db83-49f6-aca2-23118232ee0e" target="_blank" rel="noopener">NRC review</a>: 3.5–7 in recent guidelines)</td><td>4 / 6 cm (<a href="https://skridskoklubben.se/ut-och-%C3%A5k/olika-isar-1448428" target="_blank" rel="noopener">Storsjöns Långfärdsskridskoklubb</a>; 6 is scaled)</td></tr>
+      </tbody>
+    </table>
+    <p>White or unknown ice counts at half strength (k × 0.5), spring ice gets no estimate at all, and rivers have an 11.5 cm minimum. River k values at the higher risk levels are the app's own scaling.
+      The calculator below runs the app's own code:</p>
+    <div data-widget="hold"></div>
+  </section>
+
+  <section class="card">
+    <h2>Errors grow</h2>
+    <div class="predict" data-id="errgrow">
+      <p><b>Predict:</b> the sound reading is 12% too thick (the average of the default formula on the labelled points). The capacity is then overstated by…</p>
+      <button type="button" data-v="a">about 6%</button> <button type="button" data-v="b">about 12%</button> <button type="button" data-v="c">about 25%</button>
+    </div>
+    <div class="reveal"><p>About 25%: 1.12² = 1.25. Because P ∝ h², a thickness error roughly doubles in per cent. That's one reason guideline A values sit well below the breaking value,
+      and why the app shows "yes, but" when the ice is under a minimum thickness, even when the formula says yes.</p></div>
+    <div data-widget="sensitivity"></div>
+  </section>
+
+  <section class="card check"><h2>Check yourself</h2>
+    <div class="quiz" data-q="l1"></div><div class="quiz" data-q="l2"></div><div class="quiz" data-q="l3"></div>
+  </section>
+  <section class="card key"><h2>Key ideas</h2><ul>
+    <li>Ice fails in bending: σ = 6M/h², so capacity P = A·h².</li>
+    <li>A (k in the app) is a stress, chosen by guidelines with a wide margin: 4 on lakes, 3.5 on rivers, halved for white ice.</li>
+    <li>Thickness errors double in per cent. For one person, the minimum thickness usually decides, not k·h².</li>
+  </ul></section>
+</article>
+
+<!-- ================================================================ -->
+<article id="salt" data-ch data-title="Salt in the ice (extra)" hidden>
+  <h1>8 · Salt in the ice <span class="small">(extra: not in the app)</span></h1>
+  <div class="warmup"></div>
+  <p class="goals"><b>After this chapter you can</b> explain why the app's numbers don't transfer to sea or brackish ice, and in which direction they go wrong.</p>
+  <section class="card">
+    <h2>Brine pockets</h2>
+    <p>When sea water freezes, the salt is mostly pushed out, but some stays trapped in tiny pockets of very salty liquid, <span data-term="brine">brine</span>. The warmer the ice, the more of it is liquid.
+      Its volume fraction v<sub>b</sub> is estimated from salinity S (in practical salinity units, psu, about g/kg) and temperature T (°C) by
+      (Frankenstein &amp; Garner 1967, as quoted in <a href="https://arxiv.org/pdf/1203.2981" target="_blank" rel="noopener">Williams et al. 2012</a>)</p>
+    <div class="formula"><math display="block"><msub><mi>v</mi><mi>b</mi></msub><mo>=</mo><mn>0.001</mn><mo>·</mo><mi>S</mi><mo>·</mo><mo>(</mo><mn>0.532</mn><mo>+</mo><mfrac><mn>49.185</mn><mrow><mo>|</mo><mi>T</mi><mo>|</mo></mrow></mfrac><mo>)</mo></math></div>
+    <p>Brine makes ice weaker and softer:</p>
+    <ul>
+      <li>strength σ = 1.76·exp(−5.88·√v<sub>b</sub>) MPa (<a href="https://data-ww3.ifremer.fr/BIB/Timco_OBrien_CRST1994.pdf" target="_blank" rel="noopener">Timco &amp; O'Brien 1994</a>, fit to 939 sea-ice tests);</li>
+      <li>stiffness E = 10·(1 − 3.51·v<sub>b</sub>) GPa (Timco &amp; Weeks 2010, as quoted by Williams et al. 2012).</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>What it does to the app's two numbers <span class="tag-own">our own calculation</span></h2>
+    <p>Thickness: C ∝ 1/√E, so softer ice reads a little too thin. Capacity: if A scales with strength (the same reasoning by which white ice gets half), the true capacity is the
+      strength ratio divided by the E ratio. No ice guideline we found gives a reduced A for salty ice; two Canadian ones just say they don't apply to it.</p>
+    <div data-widget="salt"></div>
+    <p class="note">The Baltic part is an extrapolation of a sea-ice fit to very low brine volumes, and it disagrees with Finnish practice, which uses about the same A on Baltic ice as on lakes.
+      A fair summary for the Baltic is "plausibly up to 40% weaker, not quantified". We found no study of the tone on salty ice.</p>
+  </section>
+  <section class="card check"><h2>Check yourself</h2><div class="quiz" data-q="x1"></div></section>
+</article>
+
+<!-- ================================================================ -->
+<article id="lab" data-ch data-title="Put it together" hidden>
+  <h1>9 · Put it together</h1>
+  <div class="warmup"></div>
+  <p class="goals"><b>The whole chain</b>, live, with every number visible. Use the microphone (tap a glass, or play a strike recording from another device), or the built-in strikes.</p>
+  <section class="card lab">
+    <div data-widget="pipeline"></div>
+  </section>
+  <section class="card check"><h2>Mixed review</h2>
+    <p class="small">Questions from all over the course, mixed. Mixing topics is harder than practising one at a time, and that is exactly why it works better for remembering.</p>
+    <div class="quiz" data-q="m1"></div><div class="quiz" data-q="m2"></div><div class="quiz" data-q="m3"></div>
+    <div class="quiz" data-q="w3"></div><div class="quiz" data-q="t2"></div><div class="quiz" data-q="l2"></div>
+  </section>
+  <div class="explain" data-id="teach">
+    <p><b>Teach it back.</b> A friend asks: "how can an app know how thick the ice is from a sound?" Write your answer in five sentences or fewer.</p>
+    <textarea rows="5" placeholder="Explain as you would to a friend…"></textarea>
+    <button type="button" class="link">Compare with our explanation</button>
+    <p class="model">A strike makes the ice bend, and the bend travels outward as a wave. Bending waves are faster at high frequencies and in thicker ice. At one frequency they travel exactly as fast as sound in air, and there the ice sends sound into the air best: that's the tone you hear. The app finds strikes, picks the tone they share, and uses frequency × thickness ≈ 34,000 Hz·mm. Then guidelines say ice carries about 4 kg × (thickness in cm)², with large margins, because thickness from sound is an estimate.</p>
+  </div>
+  <section class="card">
+    <h2>What's still uncertain</h2>
+    <ul>
+      <li>The constant C: only 11 labelled points, nearly all clear ice. White and layered ice are expected to read too thin, by an unknown amount.</li>
+      <li>The detection thresholds are tuning choices, set on a handful of recordings.</li>
+      <li>The load rule is empirical, with a deliberately wide safety margin, and the minimum thicknesses differ between sources.</li>
+    </ul>
+    <p>Check the ice with an ice pick or drill, never go out alone, and carry ice claws and a throw rope. Then <a href="../">open the app</a> and listen.</p>
+  </section>
+</article>
+
+<!-- ================================================================ -->
+<article id="glossary" data-ch data-title="Glossary and sources" hidden>
+  <h1>Glossary and sources</h1>
+  <section class="card"><h2>Glossary</h2><dl id="glossaryList" class="gloss"></dl></section>
+  <section class="card"><h2>Sources</h2>
+    <ul class="refs">
+      <li><a href="https://www.pimpelforum.se/icesafe/Iskunskap.html" target="_blank" rel="noopener">Iskunskap</a> (Lundmark Akustik &amp; Vibration), section 4: coincidence explanation, apparent E 2.8 GPa; section 2: h = √(P/k), k = 4 for a skater.</li>
+      <li>Romeyn &amp; Hanssen (2023), <a href="https://doi.org/10.1016/j.coldregions.2023.103875" target="_blank" rel="noopener">Microphone recording of flexural waves for estimation of lake ice thickness</a>, Cold Regions Science and Technology 211. Data: <a href="https://doi.org/10.18710/C2ONEX" target="_blank" rel="noopener">doi.org/10.18710/C2ONEX</a>.</li>
+      <li>Gammon et al. (1983), <a href="https://doi.org/10.3189/S0022143000030355" target="_blank" rel="noopener">Elastic constants of artificial and natural ice samples by Brillouin spectroscopy</a>, J. Glaciology 29.</li>
+      <li>Nziengui-Bâ et al. (2023), <a href="https://doi.org/10.1093/gji/ggac504" target="_blank" rel="noopener">Geophysical Journal International 233(2)</a>.</li>
+      <li>Romeyn et al. (2021), <a href="https://doi.org/10.5194/tc-15-2939-2021" target="_blank" rel="noopener">The Cryosphere 15</a>.</li>
+      <li>Gold (1971), <a href="https://doi.org/10.1139/t71-018" target="_blank" rel="noopener">Use of ice covers for transportation</a>, Canadian Geotechnical Journal 8.</li>
+      <li>Barrette (2015), <a href="https://nrc-publications.canada.ca/eng/view/accepted/?id=a845257c-db83-49f6-aca2-23118232ee0e" target="_blank" rel="noopener">A review of guidelines on ice roads in Canada</a> (NRC).</li>
+      <li><a href="https://docs.transmountain.com/Emergency-Response-Plans/Ice-Safety-Assessment-Guideline.pdf" target="_blank" rel="noopener">Trans Mountain, Ice Assessment &amp; Safety Guideline</a> (2025).</li>
+      <li>Timco &amp; O'Brien (1994), <a href="https://data-ww3.ifremer.fr/BIB/Timco_OBrien_CRST1994.pdf" target="_blank" rel="noopener">Flexural strength equation for sea ice</a>, Cold Regions Science and Technology 22.</li>
+      <li>Williams et al. (2012), <a href="https://arxiv.org/pdf/1203.2981" target="_blank" rel="noopener">arXiv 1203.2981</a>, quoting Timco &amp; Weeks (2010) and Frankenstein &amp; Garner (1967).</li>
+      <li>The app's code: <a href="https://github.com/jheeffer/songofice" target="_blank" rel="noopener">github.com/jheeffer/songofice</a>, and its <a href="https://github.com/jheeffer/songofice/blob/main/docs/calibration/README.md" target="_blank" rel="noopener">calibration notes</a>.</li>
+    </ul>
+  </section>
+</article>
+
+</main>
+</div>
+</body>
+</html>

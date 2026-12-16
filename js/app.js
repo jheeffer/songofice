@@ -3,7 +3,7 @@ import { CALIBRATIONS, CALIBRATION_ALIASES, DEFAULT_CALIBRATION } from "./calibr
 import { MicSource, FileSource } from "./sources.js";
 import { YouTubeSource, parseYouTubeUrl, parseTime, formatTime, rangeError, tabAudioUnsupportedReason } from "./youtube.js";
 // Shown at the bottom of the page. Keep in step with VERSION in sw.js.
-const APP_VERSION = "13";
+const APP_VERSION = "14";
 import { fft, hann } from "./dsp.js";
 import { assessLoad, loadWarnings, ICE_TYPES, WATERS, RISKS, LOAD_DEFAULTS } from "./load.js";
 
